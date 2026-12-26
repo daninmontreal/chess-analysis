@@ -109,7 +109,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames46</div>
+  <div class="ver">v2026.12.26-chessgames47</div>
 </main>
 <script>
 var I18N={
@@ -579,10 +579,12 @@ async function analyzeGame(pgn){
  if(gen!==anaGen)return;
  // Book check: local named lines + Lichess masters explorer (by position)
  var bookArr=[];
- for(var bj=0;bj<Math.min(hist.length,30);bj++){
-   var bprefix=hist.slice(0,bj+1).map(function(m){return m.san;}).join(' ');
-   if(bookSet&&bookSet.has(bprefix)){bookArr[bj]=true;continue;}
+ var bookCache={};
+ try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache')||'{}');}catch(e){}
+ async function mastersHit(bj){
    var buci=hist[bj].from+hist[bj].to+(hist[bj].promotion||'');
+   var key=fens[bj]+'|'+buci;
+   if(key in bookCache)return bookCache[key];
    var hit=false;
    try{
      var ctl=new AbortController();setTimeout(function(){ctl.abort();},4000);
@@ -590,10 +592,24 @@ async function analyzeGame(pgn){
      if(br.ok){var bd=await br.json();
        hit=(bd.moves||[]).some(function(m){return m.uci===buci&&(m.white+m.draws+m.black)>=10;});}
    }catch(e){}
-   if(gen!==anaGen)return;
-   if(!hit)break;
-   bookArr[bj]=true;
+   bookCache[key]=hit;
+   return hit;
  }
+ var bookLimit=Math.min(hist.length,30),bookDone=false;
+ for(var bs=0;bs<bookLimit&&!bookDone;bs+=8){
+   var batch=[];
+   for(var bj=bs;bj<Math.min(bookLimit,bs+8);bj++){
+     var bprefix=hist.slice(0,bj+1).map(function(m){return m.san;}).join(' ');
+     batch.push(bookSet&&bookSet.has(bprefix)?Promise.resolve(true):mastersHit(bj));
+   }
+   var bres=await Promise.all(batch);
+   if(gen!==anaGen)return;
+   for(var bk=0;bk<bres.length;bk++){
+     if(!bres[bk]){bookDone=true;break;}
+     bookArr[bs+bk]=true;
+   }
+ }
+ try{localStorage.setItem('mastersBookCache',JSON.stringify(bookCache));}catch(e){}
  msg.textContent='';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
  drawBoard();drawGraph();
