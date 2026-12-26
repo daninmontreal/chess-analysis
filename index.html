@@ -39,6 +39,7 @@
   .mvcell:hover{background:rgba(45,212,191,.14)}
   .mvcell.active{background:rgba(246,246,105,.28);outline:1px solid rgba(246,246,105,.6)}
   .mvcell img{width:20px;height:20px;flex:none}
+  .mvbest{font-size:12px;color:#4ade80;font-weight:400;white-space:nowrap}
   .mvbadge{font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;color:#fff;line-height:1.4}
   .mv { display:inline-block; padding:2px 7px; margin:2px; border-radius:8px; background:rgba(255,255,255,.07); font-size:14px; }
   .book{color:#c4b5fd}.best{color:#4ade80}.good{color:#a3e635}.inacc{color:#facc15}.mist{color:#fb923c}.blund{color:#f87171;font-weight:700}
@@ -48,7 +49,7 @@
   @media (min-width:900px){
     main{max-width:1080px}
     #analysisCard{display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);column-gap:22px}
-    #analysisTitle,#analysisMsg,#anaBtns{grid-column:1/-1}
+    #analysisTitle,#analysisMsg,#anaConfig,#anaBtns{grid-column:1/-1}
     #boardWrap,#navRow,#evalGraph{grid-column:1}
     #board{max-width:none!important}
     #moves{grid-column:2;grid-row:3/6;max-height:600px;overflow-y:auto;margin-top:10px!important;padding-right:4px}
@@ -70,7 +71,6 @@
       <input id="user" placeholder="username" style="flex:1;min-width:140px">
       <button id="go"></button>
       <span class="meta" id="msg"></span>
-      <label class="meta" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="engineOn" checked> <span id="engineLabel">引擎分析</span></label>
     </div>
     <details style="margin-top:10px"><summary class="meta" id="advTitle" style="cursor:pointer"></summary>
     <div class="row">
@@ -101,6 +101,10 @@
   <div class="card" id="analysisCard" style="display:none">
     <div id="analysisTitle" style="font-weight:700;margin-bottom:6px"></div>
     <div class="meta" id="analysisMsg"></div>
+    <div class="row" id="anaConfig" style="margin-top:6px">
+      <label class="meta" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="engineOn"> <span id="engineLabel">引擎分析</span></label>
+      <label class="meta" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="showBest"> <span id="showBestLabel">显示最佳着法</span></label>
+    </div>
     <div id="boardWrap" style="display:flex;gap:10px;margin-top:10px;align-items:stretch">
       <div id="evalBar" style="width:18px;border-radius:6px;background:#222;position:relative;overflow:hidden;display:none">
         <div id="evalWhite" style="position:absolute;bottom:0;left:0;right:0;background:#f5f5f5;height:50%"></div>
@@ -117,7 +121,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames49</div>
+  <div class="ver">v2026.12.26-chessgames50</div>
 </main>
 <script>
 var I18N={
@@ -127,14 +131,14 @@ var I18N={
   cols:['开局','ECO','执','局数','胜','和','负','得分率'],adv:'高级功能（日期范围 / 下载）',list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
   analyzing:function(i,n){return '引擎分析中 '+i+'/'+n+' …';},
   cls:{book:'定式',best:'最佳',good:'好棋',inacc:'不精确',mist:'失误',blund:'大漏着'},
-  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
+  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',showBest:'显示最佳着法',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
  en:{back:'‹ Back',title:'♟ Chess Analysis',hint:'Pick a platform, enter username and month range to list games; tap a game for Stockfish move-by-move analysis (like Chess.com Game Review, free). ZIP download also available.',
   from:'From',to:'To',go:'List games',loading:'Downloading…',fail:'Failed: username not found or network issue',
   games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
   cols:['Opening','ECO','As','Games','W','D','L','Score%'],adv:'Advanced (date range / download)',list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
   analyzing:function(i,n){return 'Analyzing '+i+'/'+n+' …';},
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
-  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
+  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
 };
 var LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh';
 var allPgn='',rows=[],gameArr=[],curUser='';
@@ -148,6 +152,7 @@ function renderText(){var d=T();
  document.getElementById('go').textContent=d.go;
  document.getElementById('advTitle').textContent=d.adv;
  document.getElementById('engineLabel').textContent=d.engine;
+ document.getElementById('showBestLabel').textContent=d.showBest;
  document.getElementById('dlOne').textContent=d.dlOne;
  document.getElementById('copyOne').textContent=d.copyOne;
  var so=document.getElementById('sortSel').options;
@@ -273,6 +278,13 @@ document.getElementById('platform').onchange=function(){
  gameArr=[];allPgn='';curPage=0;chosenPlayer=null;paTarget='';};
 document.getElementById('engineOn').onchange=function(){
  if(currentPgn)analyzeGame(currentPgn);};
+document.getElementById('showBest').onchange=function(){
+ if(this.checked&&!document.getElementById('engineOn').checked){
+   document.getElementById('engineOn').checked=true;
+   if(currentPgn){analyzeGame(currentPgn);return;}
+ }
+ if(ana.hist&&ana.hist.length){renderMoves(ana.hist,ana.classes);drawBoard();}
+};
 document.getElementById('go').onclick=async function(){
  var sgen=++searchGen;
  var user=document.getElementById('user').value.trim().toLowerCase(); curUser=user;
@@ -553,8 +565,11 @@ function renderMoves(hist,classes){
    var san=mv.san;
    if('KQRBN'.indexOf(piece)>=0&&san[0]===piece)san=san.slice(1);
    var badge=cls?'<span class="mvbadge" style="background:'+bc[cls]+'">'+sym[cls]+'</span>':'';
+   var best=(document.getElementById('showBest').checked&&ana.bestSans&&ana.bestSans[j]&&
+     (cls==='inacc'||cls==='mist'||cls==='blund'))?
+     '<span class="mvbest">→ '+ana.bestSans[j]+'</span>':'';
    return '<div class="mvcell '+cls+'" data-idx="'+(j+1)+'" title="'+(cls?T().cls[cls]:'')+'">'+
-     '<img src="pieces/'+mv.color+piece+'.svg" alt="">'+san+badge+'</div>';
+     '<img src="pieces/'+mv.color+piece+'.svg" alt="">'+san+badge+best+'</div>';
  }
  var html='';
  for(var r=0;r<hist.length;r+=2){
@@ -637,7 +652,7 @@ async function analyzeGame(pgn){
  }
  try{localStorage.setItem('mastersBookCache',JSON.stringify(bookCache));}catch(e){}
  msg.textContent='';
- ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
+ ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],outOfBook:false};
  drawBoard();drawGraph();
  for(var j=0;j<hist.length;j++){
    var mv=hist[j],whiteMove=mv.color==='w';
@@ -656,6 +671,11 @@ async function analyzeGame(pgn){
    var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
    var cls=inBook?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
    ana.classes[j]=cls;
+   if(cls==='inacc'||cls==='mist'||cls==='blund'){
+     var bc2=new Chess(fens[j]),bu=evals[j].best;
+     var bm2=bu?bc2.move({from:bu.slice(0,2),to:bu.slice(2,4),promotion:bu[4]||'q'}):null;
+     ana.bestSans[j]=bm2?bm2.san:'';
+   }
  }
  renderMoves(hist,ana.classes);
  drawBoard();
