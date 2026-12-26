@@ -109,7 +109,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames43</div>
+  <div class="ver">v2026.12.26-chessgames44</div>
 </main>
 <script>
 var I18N={
@@ -568,6 +568,23 @@ async function analyzeGame(pgn){
    evals.push(await evalFen(fens[i]));
  }
  if(gen!==anaGen)return;
+ // Book check: local named lines + Lichess masters explorer (by position)
+ var bookArr=[];
+ for(var bj=0;bj<Math.min(hist.length,30);bj++){
+   var bprefix=hist.slice(0,bj+1).map(function(m){return m.san;}).join(' ');
+   if(bookSet&&bookSet.has(bprefix)){bookArr[bj]=true;continue;}
+   var buci=hist[bj].from+hist[bj].to+(hist[bj].promotion||'');
+   var hit=false;
+   try{
+     var ctl=new AbortController();setTimeout(function(){ctl.abort();},4000);
+     var br=await fetch('https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(fens[bj])+'&topGames=0',{signal:ctl.signal});
+     if(br.ok){var bd=await br.json();
+       hit=(bd.moves||[]).some(function(m){return m.uci===buci&&(m.white+m.draws+m.black)>=10;});}
+   }catch(e){}
+   if(gen!==anaGen)return;
+   if(!hit)break;
+   bookArr[bj]=true;
+ }
  msg.textContent='';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
  drawBoard();drawGraph();
@@ -581,9 +598,7 @@ async function analyzeGame(pgn){
    var beforeMover=evals[j].score;
    var afterMover=-evals[j+1].score;
    var loss=Math.max(0,beforeMover-afterMover);
-   var prefix=hist.slice(0,j+1).map(function(m){return m.san;}).join(' ');
-   var inBook=bookSet&&bookSet.has(prefix)&&!ana.outOfBook;
-   if(!inBook)ana.outOfBook=true;
+   var inBook=!!bookArr[j];
    var playedUci=mv.from+mv.to+(mv.promotion||'');
    var isBest=evals[j].best&&playedUci===evals[j].best;
    var cls=inBook?'book':isBest?'best':loss<25?'best':loss<60?'good':loss<120?'inacc':loss<250?'mist':'blund';
