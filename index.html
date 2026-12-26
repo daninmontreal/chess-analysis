@@ -109,7 +109,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames44</div>
+  <div class="ver">v2026.12.26-chessgames45</div>
 </main>
 <script>
 var I18N={
@@ -517,6 +517,15 @@ document.getElementById('copyOne').onclick=async function(){
  setTimeout(function(){btn.textContent=T().copyOne;},1500);
 };
 document.getElementById('prevBtn').onclick=function(){if(ana.idx>0){ana.idx--;drawBoard();}};
+document.addEventListener('keydown',function(e){
+ var t=e.target.tagName;
+ if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+ if(!ana.fens.length)return;
+ if(e.key==='ArrowLeft'&&ana.idx>0){ana.idx--;drawBoard();e.preventDefault();}
+ else if(e.key==='ArrowRight'&&ana.idx<ana.fens.length-1){ana.idx++;drawBoard();e.preventDefault();}
+ else if(e.key==='Home'){ana.idx=0;drawBoard();e.preventDefault();}
+ else if(e.key==='End'){ana.idx=ana.fens.length-1;drawBoard();e.preventDefault();}
+});
 document.getElementById('nextBtn').onclick=function(){if(ana.idx<ana.fens.length-1){ana.idx++;drawBoard();}};
 var bookSet=null,bookNames={};
 async function loadBook(){
