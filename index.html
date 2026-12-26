@@ -34,6 +34,7 @@
   #playerList .game::after { content:'›'; float:right; color:#2dd4bf; font-weight:700; }
   .mv { display:inline-block; padding:2px 7px; margin:2px; border-radius:8px; background:rgba(255,255,255,.07); font-size:14px; }
   .book{color:#c4b5fd}.best{color:#4ade80}.good{color:#a3e635}.inacc{color:#facc15}.mist{color:#fb923c}.blund{color:#f87171;font-weight:700}
+  select option { color:#0b1026; background:#fff; }
   .ver { text-align:center; font-size:12px; color:rgba(230,244,255,.4); }
 
   @media (min-width:900px){
@@ -108,7 +109,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames42</div>
+  <div class="ver">v2026.12.26-chessgames43</div>
 </main>
 <script>
 var I18N={
@@ -141,6 +142,9 @@ function renderText(){var d=T();
  document.getElementById('engineLabel').textContent=d.engine;
  document.getElementById('dlOne').textContent=d.dlOne;
  document.getElementById('copyOne').textContent=d.copyOne;
+ var so=document.getElementById('sortSel').options;
+ so[0].textContent=LANG==='zh'?'时间 ↓ 新→旧':'Date ↓ new→old';
+ so[1].textContent=LANG==='zh'?'时间 ↑ 旧→新':'Date ↑ old→new';
  document.getElementById('langZh').className=LANG==='zh'?'on':'';
  document.getElementById('langEn').className=LANG==='en'?'on':'';
 }
