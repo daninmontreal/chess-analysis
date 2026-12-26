@@ -109,7 +109,7 @@
       <div id="evalBar" style="width:18px;border-radius:6px;background:#222;position:relative;overflow:hidden;display:none">
         <div id="evalWhite" style="position:absolute;bottom:0;left:0;right:0;background:#f5f5f5;height:50%"></div>
       </div>
-      <div id="board" style="flex:1;max-width:420px;aspect-ratio:1;display:none;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+      <div id="board" style="position:relative;flex:1;max-width:420px;aspect-ratio:1;display:none;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
     </div>
     <div class="row" id="navRow" style="display:none">
       <button class="ghost" id="prevBtn" style="width:56px;flex:none">‹</button>
@@ -121,7 +121,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames51</div>
+  <div class="ver">v2026.12.26-chessgames52</div>
 </main>
 <script>
 var I18N={
@@ -495,6 +495,18 @@ function drawBoard(){
   return '<div style="position:relative;background:'+bg+';display:flex;align-items:center;justify-content:center;font-size:clamp(18px,6.5vw,34px);line-height:1;color:'+color+';text-shadow:'+shadow+'">'+piece+badge+'</div>';
  }
  var b=document.getElementById('board');b.innerHTML=html;b.style.display='grid';
+ // best-move arrow (Chess.com style) for error moves
+ if(document.getElementById('showBest').checked&&ana.idx>0&&ana.bestUcis&&ana.bestUcis[ana.idx-1]){
+   var bu=ana.bestUcis[ana.idx-1];
+   function ctr(sq){return [('abcdefgh'.indexOf(sq[0]))*100+50,(8-(+sq[1]))*100+50];}
+   var p1=ctr(bu.slice(0,2)),p2=ctr(bu.slice(2,4));
+   var dx=p2[0]-p1[0],dy=p2[1]-p1[1],len=Math.sqrt(dx*dx+dy*dy)||1;
+   var ex=p2[0]-dx/len*34,ey=p2[1]-dy/len*34;
+   b.innerHTML+='<svg viewBox="0 0 800 800" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2">'+
+    '<defs><marker id="ah" markerWidth="3.2" markerHeight="3.2" refX="1.6" refY="1.6" orient="auto">'+
+    '<path d="M0,0 L3.2,1.6 L0,3.2 z" fill="rgba(120,200,60,.92)"/></marker></defs>'+
+    '<line x1="'+p1[0]+'" y1="'+p1[1]+'" x2="'+ex+'" y2="'+ey+'" stroke="rgba(120,200,60,.92)" stroke-width="26" stroke-linecap="round" marker-end="url(#ah)"/></svg>';
+ }
  // eval bar: evals[idx] is side-to-move perspective; convert to white perspective
  var ev=ana.evals[ana.idx]?ana.evals[ana.idx].score:0;
  var whiteToMove=ana.idx%2===0;
@@ -652,7 +664,7 @@ async function analyzeGame(pgn){
  }
  try{localStorage.setItem('mastersBookCache',JSON.stringify(bookCache));}catch(e){}
  msg.textContent='';
- ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],outOfBook:false};
+ ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],outOfBook:false};
  drawBoard();drawGraph();
  for(var j=0;j<hist.length;j++){
    var mv=hist[j],whiteMove=mv.color==='w';
@@ -674,7 +686,7 @@ async function analyzeGame(pgn){
    if(cls==='inacc'||cls==='mist'||cls==='blund'){
      var bc2=new Chess(fens[j]),bu=evals[j].best;
      var bm2=bu?bc2.move({from:bu.slice(0,2),to:bu.slice(2,4),promotion:bu[4]||'q'}):null;
-     ana.bestSans[j]=bm2?bm2.san:'';
+     ana.bestSans[j]=bm2?bm2.san:'';ana.bestUcis[j]=bu||'';
    }
  }
  renderMoves(hist,ana.classes);
