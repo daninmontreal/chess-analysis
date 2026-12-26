@@ -109,7 +109,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames45</div>
+  <div class="ver">v2026.12.26-chessgames46</div>
 </main>
 <script>
 var I18N={
@@ -610,7 +610,10 @@ async function analyzeGame(pgn){
    var inBook=!!bookArr[j];
    var playedUci=mv.from+mv.to+(mv.promotion||'');
    var isBest=evals[j].best&&playedUci===evals[j].best;
-   var cls=inBook?'book':isBest?'best':loss<25?'best':loss<60?'good':loss<120?'inacc':loss<250?'mist':'blund';
+   function winPct(cp){cp=Math.max(-1500,Math.min(1500,cp));
+     return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1);}
+   var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
+   var cls=inBook?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
    ana.classes[j]=cls;
    var num=whiteMove?((j/2+1)+'. '):'';
    html+='<span class="mv '+cls+'" data-idx="'+(j+1)+'" style="cursor:pointer" title="'+T().cls[cls]+' -'+(loss/100).toFixed(2)+'">'+num+mv.san+'</span>';
