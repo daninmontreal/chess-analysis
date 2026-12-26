@@ -117,7 +117,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames48</div>
+  <div class="ver">v2026.12.26-chessgames49</div>
 </main>
 <script>
 var I18N={
@@ -639,7 +639,6 @@ async function analyzeGame(pgn){
  msg.textContent='';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
  drawBoard();drawGraph();
- var mistakes=[];
  for(var j=0;j<hist.length;j++){
    var mv=hist[j],whiteMove=mv.color==='w';
    var before=evals[j].score*(whiteMove?1:-1);
@@ -657,21 +656,10 @@ async function analyzeGame(pgn){
    var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
    var cls=inBook?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
    ana.classes[j]=cls;
-   var isMine=(whiteMove===(header(pgn,'White').toLowerCase().indexOf(curUser)>=0));
-   if(isMine&&(cls==='mist'||cls==='blund'||cls==='inacc')){
-     // best move SAN
-     var bc=new Chess(fens[j]);var bestSan=evals[j].best;
-     var bm=bc.move({from:bestSan.slice(0,2),to:bestSan.slice(2,4),promotion:bestSan[4]||'q'});
-     mistakes.push({num:Math.floor(j/2)+1,white:whiteMove,san:mv.san,cls:cls,loss:loss,best:bm?bm.san:bestSan});
-   }
  }
  renderMoves(hist,ana.classes);
  drawBoard();
- document.getElementById('mistakes').innerHTML='<b>'+T().yourMistakes+'</b>'+
-  (mistakes.length?mistakes.map(function(m){
-    return '<div class="'+m.cls+'">'+m.num+(m.white?'. ':'... ')+m.san+' '+T().cls[m.cls]+
-      ' (-'+(m.loss/100).toFixed(2)+'), '+T().better+' '+m.best+'</div>';
-  }).join(''):'<div class="meta">—</div>');
+ document.getElementById('mistakes').innerHTML='';
 }
 function download(content,name,type){
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();
