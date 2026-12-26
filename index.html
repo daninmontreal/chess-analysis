@@ -32,6 +32,14 @@
   .game:active { background:rgba(45,212,191,.28); transform:scale(.985); }
   #playerList .game { border:1px solid rgba(45,212,191,.35); margin:8px 0; background:rgba(45,212,191,.06); }
   #playerList .game::after { content:'›'; float:right; color:#2dd4bf; font-weight:700; }
+  .mvrow{display:grid;grid-template-columns:42px 1fr 1fr;align-items:center;border-bottom:1px solid rgba(255,255,255,.06)}
+  .mvrow:nth-child(odd){background:rgba(255,255,255,.035)}
+  .mvnum{color:rgba(230,244,255,.55);font-size:13px;padding:5px 6px;text-align:right}
+  .mvcell{display:flex;align-items:center;gap:5px;padding:5px 8px;cursor:pointer;border-radius:8px;font-size:15px;font-weight:600;min-height:32px}
+  .mvcell:hover{background:rgba(45,212,191,.14)}
+  .mvcell.active{background:rgba(246,246,105,.28);outline:1px solid rgba(246,246,105,.6)}
+  .mvcell img{width:20px;height:20px;flex:none}
+  .mvbadge{font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;color:#fff;line-height:1.4}
   .mv { display:inline-block; padding:2px 7px; margin:2px; border-radius:8px; background:rgba(255,255,255,.07); font-size:14px; }
   .book{color:#c4b5fd}.best{color:#4ade80}.good{color:#a3e635}.inacc{color:#facc15}.mist{color:#fb923c}.blund{color:#f87171;font-weight:700}
   select option { color:#0b1026; background:#fff; }
@@ -109,7 +117,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames47</div>
+  <div class="ver">v2026.12.26-chessgames48</div>
 </main>
 <script>
 var I18N={
@@ -486,6 +494,8 @@ function drawBoard(){
  if(ana.idx>0){var mv=ana.hist[ana.idx-1];info=(Math.floor((ana.idx-1)/2)+1)+(mv.color==='w'?'. ':'... ')+mv.san+(document.getElementById('engineOn').checked?' · '+(whiteEv/100>=0?'+':'')+(whiteEv/100).toFixed(2):'');}
  document.getElementById('posInfo').textContent=info;
  document.getElementById('navRow').style.display='flex';
+ Array.prototype.forEach.call(document.querySelectorAll('#moves .mvcell'),function(el){
+   el.classList.toggle('active',+el.getAttribute('data-idx')===ana.idx);});
 }
 function drawGraph(){
  var cv=document.getElementById('evalGraph');cv.style.display='';
@@ -533,6 +543,27 @@ async function loadBook(){
  try{var r=await fetch('opening-book.json');var d=await r.json();
   bookSet=new Set(d.prefixes);bookNames=d.names;}catch(e){bookSet=new Set();}
 }
+function renderMoves(hist,classes){
+ var sym={book:'📖',best:'★',good:'✓',inacc:'?!',mist:'?',blund:'??'};
+ var bc={book:'#a78bfa',best:'#22c55e',good:'#84cc16',inacc:'#eab308',mist:'#f97316',blund:'#ef4444'};
+ function cell(j){
+   if(j>=hist.length)return '<div></div>';
+   var mv=hist[j],cls=classes[j]||'';
+   var piece=mv.piece.toUpperCase();
+   var san=mv.san;
+   if('KQRBN'.indexOf(piece)>=0&&san[0]===piece)san=san.slice(1);
+   var badge=cls?'<span class="mvbadge" style="background:'+bc[cls]+'">'+sym[cls]+'</span>':'';
+   return '<div class="mvcell '+cls+'" data-idx="'+(j+1)+'" title="'+(cls?T().cls[cls]:'')+'">'+
+     '<img src="pieces/'+mv.color+piece+'.svg" alt="">'+san+badge+'</div>';
+ }
+ var html='';
+ for(var r=0;r<hist.length;r+=2){
+   html+='<div class="mvrow"><div class="mvnum">'+(r/2+1)+'.</div>'+cell(r)+cell(r+1)+'</div>';
+ }
+ document.getElementById('moves').innerHTML=html;
+ Array.prototype.forEach.call(document.querySelectorAll('#moves .mvcell'),function(el){
+  el.onclick=function(){ana.idx=+el.getAttribute('data-idx');drawBoard();};});
+}
 var anaGen=0,currentPgn='';
 async function analyzeGame(pgn){
  currentPgn=pgn;
@@ -561,12 +592,7 @@ async function analyzeGame(pgn){
   msg.textContent='';
   document.getElementById('evalBar').style.display='none';
   document.getElementById('evalGraph').style.display='none';
-  var html0='';
-  for(var j0=0;j0<hist.length;j0++){var mv0=hist[j0];
-   html0+='<span class="mv" data-idx="'+(j0+1)+'" style="cursor:pointer">'+(mv0.color==='w'?((j0/2+1)+'. '):'')+mv0.san+'</span>';}
-  document.getElementById('moves').innerHTML=html0;
-  Array.prototype.forEach.call(document.querySelectorAll('#moves .mv'),function(el){
-   el.onclick=function(){ana.idx=+el.getAttribute('data-idx');drawBoard();};});
+  renderMoves(hist,[]);
   document.getElementById('mistakes').innerHTML='';
   drawBoard();
   return;
@@ -613,7 +639,7 @@ async function analyzeGame(pgn){
  msg.textContent='';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],outOfBook:false};
  drawBoard();drawGraph();
- var html='',mistakes=[];
+ var mistakes=[];
  for(var j=0;j<hist.length;j++){
    var mv=hist[j],whiteMove=mv.color==='w';
    var before=evals[j].score*(whiteMove?1:-1);
@@ -631,8 +657,6 @@ async function analyzeGame(pgn){
    var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
    var cls=inBook?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
    ana.classes[j]=cls;
-   var num=whiteMove?((j/2+1)+'. '):'';
-   html+='<span class="mv '+cls+'" data-idx="'+(j+1)+'" style="cursor:pointer" title="'+T().cls[cls]+' -'+(loss/100).toFixed(2)+'">'+num+mv.san+'</span>';
    var isMine=(whiteMove===(header(pgn,'White').toLowerCase().indexOf(curUser)>=0));
    if(isMine&&(cls==='mist'||cls==='blund'||cls==='inacc')){
      // best move SAN
@@ -641,10 +665,7 @@ async function analyzeGame(pgn){
      mistakes.push({num:Math.floor(j/2)+1,white:whiteMove,san:mv.san,cls:cls,loss:loss,best:bm?bm.san:bestSan});
    }
  }
- document.getElementById('moves').innerHTML=html;
- Array.prototype.forEach.call(document.querySelectorAll('#moves .mv'),function(el){
-  el.onclick=function(){ana.idx=+el.getAttribute('data-idx');drawBoard();};
- });
+ renderMoves(hist,ana.classes);
  drawBoard();
  document.getElementById('mistakes').innerHTML='<b>'+T().yourMistakes+'</b>'+
   (mistakes.length?mistakes.map(function(m){
