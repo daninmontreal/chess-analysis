@@ -98,7 +98,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames40</div>
+  <div class="ver">v2026.12.26-chessgames41</div>
 </main>
 <script>
 var I18N={
@@ -356,18 +356,22 @@ var ECO_NAMES={"A00": "Amar Opening", "A01": "Nimzo-Larsen Attack", "A02": "Bird
 function listGames(user){
  document.getElementById('listTitle').textContent=T().list;
  var order=gameArr.map(function(g,i){return i;});
- function gdate(i){var m=/\[(?:UTC)?Date "(\d{4})\.(\d{2})\.(\d{2})"/.exec(gameArr[i]);
-   return m?m[1]+m[2]+m[3]:'00000000';}
- order.sort(function(a,b){var da=gdate(a),db=gdate(b);
-   return da<db?-1:da>db?1:a-b;});
- if(document.getElementById('sortSel').value==='desc')order.reverse();
+ function gkey(i){var g=gameArr[i];
+   var d=header(g,'EndDate')||header(g,'UTCDate')||header(g,'Date');
+   var t=header(g,'EndTime')||header(g,'UTCTime')||'';
+   return d.replace(/\./g,'')+t.replace(/:/g,'');}
+ var desc=document.getElementById('sortSel').value==='desc';
+ order.sort(function(a,b){var da=gkey(a),db=gkey(b);
+   var c=da<db?-1:da>db?1:a-b;return desc?-c:c;});
  var ps=+document.getElementById('pageSize').value;
  var pages=ps?Math.ceil(order.length/ps):1;
  if(curPage>=pages)curPage=pages-1; if(curPage<0)curPage=0;
  var shown=ps?order.slice(curPage*ps,curPage*ps+ps):order;
  document.getElementById('pageInfo').textContent=(curPage+1)+' / '+pages+' · '+order.length;
  document.getElementById('gameList').innerHTML=shown.map(function(i){var g=gameArr[i];
-  var date=(header(g,'UTCDate')||header(g,'Date')).replace(/\./g,'-');
+  var d0=(header(g,'UTCDate')||header(g,'Date')).replace(/\./g,'-');
+  var d1=(header(g,'EndDate')||'').replace(/\./g,'-');
+  var date=(d1&&d1!==d0)?d0+'~'+d1.slice(5):d0;
   var white=header(g,'White'),black=header(g,'Black'),result=header(g,'Result');
   var opening=(header(g,'Opening')||'').replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
   var me=(typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer.toLowerCase():(curUser||'');
