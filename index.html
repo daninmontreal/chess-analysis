@@ -208,7 +208,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames73</div>
+  <div class="ver">v2026.12.26-chessgames74</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -945,7 +945,7 @@ var themeSel=document.getElementById('themeSel');
 themeSel.value=localStorage.getItem('chessTheme')||'gold';
 document.body.setAttribute('data-theme',themeSel.value);
 themeSel.onchange=function(){document.body.setAttribute('data-theme',themeSel.value);
- localStorage.setItem('chessTheme',themeSel.value);var lf=document.getElementById('lookupFrame');if(lf&&lf.src)lf.src=lf.src;drawEntry();if(typeof ana!=='undefined'&&ana.hist)drawBoard();};
+ localStorage.setItem('chessTheme',themeSel.value);var lf=document.getElementById('lookupFrame');if(lf&&lf.src)lf.src='lookup.html?embed=1&theme='+themeSel.value+'&t='+Date.now();drawEntry();if(typeof ana!=='undefined'&&ana.hist)drawBoard();};
 function showTab(which){
  ['Search','Entry','Lookup'].forEach(function(n){
    document.getElementById('tab'+n).className='tab'+(which===n.toLowerCase()?' on':'');});
