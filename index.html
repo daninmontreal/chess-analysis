@@ -83,6 +83,29 @@
       
     </div></details>
   </div>
+  <details class="card" id="entryCard">
+    <summary style="font-weight:700;cursor:pointer" id="entryTitle">✍️ 手动录入 / 粘贴 PGN</summary>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px">
+      <div>
+        <div id="entryBoard" style="position:relative;width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+        <div id="promoRow" class="row" style="display:none"></div>
+        <div class="row">
+          <button class="ghost" id="entryUndo">↩ 撤销</button>
+          <button class="ghost" id="entryClear">清空</button>
+          <button id="entryAnalyze">分析这一局</button>
+        </div>
+      </div>
+      <div style="flex:1;min-width:220px">
+        <div class="row" style="margin-top:0">
+          <input id="entryWhite" placeholder="White" style="flex:1;min-width:90px">
+          <input id="entryBlack" placeholder="Black" style="flex:1;min-width:90px">
+        </div>
+        <div id="entryMoves" style="margin-top:8px;max-height:300px;overflow-y:auto"></div>
+        <textarea id="pastePgn" rows="4" style="width:100%;margin-top:10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(45,212,191,.5);border-radius:10px;padding:9px 12px;font-size:13px" placeholder="PGN"></textarea>
+        <div class="row"><button class="ghost" id="pasteGo">导入 PGN 并分析</button><span class="meta" id="entryMsg"></span></div>
+      </div>
+    </div>
+  </details>
   <div class="card" id="summaryCard" style="display:none">
     <div id="summary" style="font-weight:700;margin-bottom:8px"></div>
     <div style="overflow-x:auto"><table id="tbl"></table></div>
@@ -121,7 +144,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames55</div>
+  <div class="ver">v2026.12.26-chessgames56</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -139,14 +162,14 @@ var I18N={
   cols:['开局','ECO','执','局数','胜','和','负','得分率'],adv:'高级功能（日期范围 / 下载）',list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
   analyzing:function(i,n){return '引擎分析中 '+i+'/'+n+' …';},
   cls:{book:'定式',best:'最佳',good:'好棋',inacc:'不精确',mist:'失误',blund:'大漏着'},
-  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',showBest:'显示最佳着法',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
+  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',showBest:'显示最佳着法',entry:'✍️ 手动录入 / 粘贴 PGN',undo:'↩ 撤销',clear:'清空',analyzeGame:'分析这一局',pasteGo:'导入 PGN 并分析',pastePh:'粘贴 PGN 到这里…',badPgn:'PGN 解析失败，请检查',noMoves:'先录入至少一步',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
  en:{back:'‹ Back',title:'♟ Chess Analysis',hint:'Pick a platform, enter username and month range to list games; tap a game for Stockfish move-by-move analysis (free). ZIP download also available.',
   from:'From',to:'To',go:'List games',loading:'Downloading…',fail:'Failed: username not found or network issue',
   games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
   cols:['Opening','ECO','As','Games','W','D','L','Score%'],adv:'Advanced (date range / download)',list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
   analyzing:function(i,n){return 'Analyzing '+i+'/'+n+' …';},
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
-  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
+  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',entry:'✍️ Manual entry / Paste PGN',undo:'↩ Undo',clear:'Clear',analyzeGame:'Analyze this game',pasteGo:'Import PGN & analyze',pastePh:'Paste PGN here…',badPgn:'Could not parse PGN',noMoves:'Enter at least one move first',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
 };
 var LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh';
 var allPgn='',rows=[],gameArr=[],curUser='';
@@ -161,6 +184,12 @@ function renderText(){var d=T();
  document.getElementById('advTitle').textContent=d.adv;
  document.getElementById('engineLabel').textContent=d.engine;
  document.getElementById('showBestLabel').textContent=d.showBest;
+ document.getElementById('entryTitle').textContent=d.entry;
+ document.getElementById('entryUndo').textContent=d.undo;
+ document.getElementById('entryClear').textContent=d.clear;
+ document.getElementById('entryAnalyze').textContent=d.analyzeGame;
+ document.getElementById('pasteGo').textContent=d.pasteGo;
+ document.getElementById('pastePgn').placeholder=d.pastePh;
  document.getElementById('dlOne').textContent=d.dlOne;
  document.getElementById('copyOne').textContent=d.copyOne;
  var so=document.getElementById('sortSel').options;
@@ -726,6 +755,81 @@ document.getElementById('sortSel').onchange=function(){curPage=0;listGames(curUs
 document.getElementById('pageSize').onchange=function(){curPage=0;listGames(curUser);};
 document.getElementById('prevPage').onclick=function(){if(curPage>0){curPage--;listGames(curUser);}};
 document.getElementById('nextPage').onclick=function(){curPage++;listGames(curUser);};
+
+// ---- manual entry ----
+var entryChess=null,entrySel=null,entryPromo=null;
+function drawEntry(){
+ if(typeof Chess==='undefined')return;
+ if(!entryChess)entryChess=new Chess();
+ var rowsFen=entryChess.fen().split(' ')[0].split('/');
+ var targets=entrySel?entryChess.moves({square:entrySel,verbose:true}):[];
+ var html='';
+ for(var r=0;r<8;r++){var file=0;
+  for(var c=0;c<rowsFen[r].length;c++){var ch=rowsFen[r][c];
+   if(/\d/.test(ch)){for(var k=0;k<+ch;k++)html+=esq(r,file++,'');}
+   else{var white=ch===ch.toUpperCase();
+     html+=esq(r,file++,'<img src="pieces/'+(white?'w':'b')+ch.toUpperCase()+'.svg" style="width:92%;height:92%;pointer-events:none">');}
+  }}
+ function esq(r,f,piece){
+  var name='abcdefgh'[f]+(8-r);
+  var isT=targets.some(function(m){return m.to===name;});
+  var bg=name===entrySel?'#f6f669':((r+f)%2?'#5e8c7b':'#ece5d3');
+  var dot=isT?'<span style="position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,80,40,.45);pointer-events:none"></span>':'';
+  return '<div data-sq="'+name+'" style="position:relative;background:'+bg+';display:flex;align-items:center;justify-content:center;cursor:pointer">'+piece+dot+'</div>';
+ }
+ var b=document.getElementById('entryBoard');b.innerHTML=html;
+ Array.prototype.forEach.call(b.children,function(el){
+  el.onclick=function(){entryClick(el.getAttribute('data-sq'));};});
+ var hist=entryChess.history({verbose:true});
+ var mh='';
+ for(var i=0;i<hist.length;i+=2){
+   mh+='<div class="mvrow"><div class="mvnum">'+(i/2+1)+'.</div><div class="mvcell">'+hist[i].san+'</div><div class="mvcell">'+(hist[i+1]?hist[i+1].san:'')+'</div></div>';
+ }
+ document.getElementById('entryMoves').innerHTML=mh;
+ var em=document.getElementById('entryMoves');em.scrollTop=em.scrollHeight;
+}
+function entryClick(sq){
+ document.getElementById('promoRow').style.display='none';entryPromo=null;
+ if(entrySel){
+   var cand=entryChess.moves({square:entrySel,verbose:true}).filter(function(m){return m.to===sq;});
+   if(cand.length){
+     if(cand[0].promotion){
+       entryPromo={from:entrySel,to:sq};
+       var pr=document.getElementById('promoRow');pr.style.display='flex';pr.innerHTML='';
+       ['q','r','b','n'].forEach(function(p){
+         var btn=document.createElement('button');btn.className='ghost';
+         btn.innerHTML='<img src="pieces/'+entryChess.turn()+p.toUpperCase()+'.svg" style="width:26px;height:26px;vertical-align:middle">';
+         btn.onclick=function(){entryChess.move({from:entryPromo.from,to:entryPromo.to,promotion:p});
+           entrySel=null;entryPromo=null;pr.style.display='none';drawEntry();};
+         pr.appendChild(btn);});
+       return;
+     }
+     entryChess.move({from:entrySel,to:sq});entrySel=null;drawEntry();return;
+   }
+ }
+ var piece=entryChess.get(sq);
+ entrySel=(piece&&piece.color===entryChess.turn())?sq:null;
+ drawEntry();
+}
+document.getElementById('entryUndo').onclick=function(){entryChess.undo();entrySel=null;drawEntry();};
+document.getElementById('entryClear').onclick=function(){entryChess=new Chess();entrySel=null;drawEntry();};
+document.getElementById('entryAnalyze').onclick=function(){
+ var hist=entryChess.history();
+ if(!hist.length){document.getElementById('entryMsg').textContent=T().noMoves;return;}
+ var w=document.getElementById('entryWhite').value.trim()||'White';
+ var bl=document.getElementById('entryBlack').value.trim()||'Black';
+ var pgn='[Event "Manual entry"]\n[White "'+w.replace(/"/g,'')+'"]\n[Black "'+bl.replace(/"/g,'')+'"]\n[Result "*"]\n\n'+entryChess.pgn()+' *';
+ curUser=w.toLowerCase();analyzeGame(pgn);
+};
+document.getElementById('pasteGo').onclick=function(){
+ var txt=document.getElementById('pastePgn').value.trim();
+ var test=new Chess();
+ if(!txt||!test.load_pgn(txt)){document.getElementById('entryMsg').textContent=T().badPgn;return;}
+ document.getElementById('entryMsg').textContent='';
+ curUser=(header(txt,'White')||'').toLowerCase();analyzeGame(txt);
+};
+drawEntry();window.addEventListener('load',drawEntry);
+
 renderText();
 document.getElementById('user').addEventListener('keydown',function(e){
  if(e.key==='Enter')document.getElementById('go').click();
