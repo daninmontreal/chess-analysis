@@ -121,7 +121,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames53</div>
+  <div class="ver">v2026.12.26-chessgames54</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -641,19 +641,20 @@ async function analyzeGame(pgn){
  // Book check: local named lines + Lichess masters explorer (by position)
  var bookArr=[];
  var bookCache={};
- try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache')||'{}');}catch(e){}
+ // v54: older versions cached transient network/429 failures as false forever; start a clean cache
+ try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache2')||'{}');}catch(e){}
  async function mastersHit(bj){
    var buci=hist[bj].from+hist[bj].to+(hist[bj].promotion||'');
    var key=fens[bj]+'|'+buci;
    if(key in bookCache)return bookCache[key];
-   var hit=false;
+   var hit=false,definitive=false;
    try{
      var ctl=new AbortController();setTimeout(function(){ctl.abort();},4000);
      var br=await fetch('https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(fens[bj])+'&topGames=0',{signal:ctl.signal});
-     if(br.ok){var bd=await br.json();
+     if(br.ok){var bd=await br.json();definitive=true;
        hit=(bd.moves||[]).some(function(m){return m.uci===buci&&(m.white+m.draws+m.black)>=10;});}
    }catch(e){}
-   bookCache[key]=hit;
+   if(definitive)bookCache[key]=hit; // never cache timeout/429/network failure as "not book"
    return hit;
  }
  var bookLimit=Math.min(hist.length,30),bookDone=false;
@@ -670,7 +671,7 @@ async function analyzeGame(pgn){
      bookArr[bs+bk]=true;
    }
  }
- try{localStorage.setItem('mastersBookCache',JSON.stringify(bookCache));}catch(e){}
+ try{localStorage.setItem('mastersBookCache2',JSON.stringify(bookCache));}catch(e){}
  msg.textContent='';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],outOfBook:false};
  drawBoard();drawGraph();
