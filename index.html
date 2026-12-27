@@ -243,7 +243,9 @@ var I18N={
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
   better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',entry:'✍️ Manual entry / Paste PGN',tabSearch:'🔍 Search games',tabLookup:'👤 Player lookup',undo:'↩ Undo',clear:'Clear',analyzeGame:'Analyze this game',pasteGo:'Import PGN & analyze',pastePh:'Paste PGN here…',badPgn:'Could not parse PGN',noMoves:'Enter at least one move first',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
 };
-var LANG=localStorage.getItem('mtlToolsLang')==='zh'?'zh':'en';
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+var LANG=lsGet('mtlToolsLang')==='zh'?'zh':'en';
 var allPgn='',rows=[],gameArr=[],curUser='';
 function T(){return I18N[LANG];}
 function renderText(){var d=T();
@@ -273,16 +275,32 @@ function renderText(){var d=T();
  document.getElementById('langZh').className=LANG==='zh'?'on':'';
  document.getElementById('langEn').className=LANG==='en'?'on':'';
 }
-function setLang(l){LANG=l;localStorage.setItem('mtlToolsLang',l);renderText();
- if(gameArr.length)listGames(curUser);
- if(typeof paTarget!=='undefined'&&paTarget)playerAnalysis(paTarget);}
+function notifyLookup(msg){var lf=document.getElementById('lookupFrame');
+ if(lf&&lf.contentWindow&&lf.src){try{lf.contentWindow.postMessage(msg,'*');}catch(e){}}}
+function relistPreservingAnalysis(){
+ var ac=document.getElementById('analysisCard');
+ var wasVisible=ac&&ac.style.display!=='none'&&!!currentPgn;
+ var sel=document.querySelector('#gameList .game.selected');
+ var idx=sel?sel.getAttribute('data-i'):null;
+ listGames(curUser);
+ if(wasVisible){
+  var el=idx!==null?document.querySelector('#gameList .game[data-i="'+idx+'"]'):null;
+  if(el){el.classList.add('selected');el.after(ac);}
+  else document.querySelector('main').appendChild(ac);
+  ac.style.display='';
+ }
+}
+function setLang(l){LANG=l;lsSet('mtlToolsLang',l);renderText();
+ if(gameArr.length)relistPreservingAnalysis();
+ if(typeof paTarget!=='undefined'&&paTarget)playerAnalysis(paTarget);
+ notifyLookup({type:'chessLang',lang:l});}
 document.getElementById('langZh').onclick=function(){setLang('zh');};
 document.getElementById('langEn').onclick=function(){setLang('en');};
 var now=new Date();
 document.getElementById('to').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 var f=new Date(now.getFullYear(),now.getMonth()-2,1);
 document.getElementById('from').value=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0');
-document.getElementById('user').value=localStorage.getItem('chessComUser')||'';
+document.getElementById('user').value=lsGet('chessComUser')||'';
 function fmtTC(tc){
  var d=/^1\/(\d+)$/.exec(tc);
  if(d){var days=+d[1]/86400;return '⏱ '+(days%1?days.toFixed(1):days)+'d/move';}
@@ -403,7 +421,7 @@ document.getElementById('go').onclick=async function(){
  var from=document.getElementById('from').value,to=document.getElementById('to').value;
  var msg=document.getElementById('msg');
  if(!user||!from||!to)return;
- localStorage.setItem('chessComUser',user);
+ lsSet('chessComUser',user);
  msg.textContent=T().loading;
  ['playerCard','listCard','playerAnalysisCard','analysisCard'].forEach(function(id){
   document.getElementById(id).style.display='none';});
@@ -749,7 +767,7 @@ function renderMoves(hist,classes){
  Array.prototype.forEach.call(document.querySelectorAll('#moves .mvcell'),function(el){
   el.onclick=function(){ana.idx=+el.getAttribute('data-idx');drawBoard();};});
 }
-var anaGen=0,currentPgn='',boardFlipped=false;
+var anaGen=0,currentPgn='',boardFlipped=false,analysisHome='search';
 function setBoardOrientation(pgn){
  // Searched player at the bottom: flip when they played Black.
  var target=((typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer:(curUser||'')).toLowerCase().trim();
@@ -766,7 +784,8 @@ async function analyzeGame(pgn,anchor){
  await loadBook();
  if(gen!==anaGen)return;
  var card=document.getElementById('analysisCard');card.style.display='';
- if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor.nextSibling);
+ if(anchor){analysisHome=(anchor.id==='entryCard')?'entry':'search';
+   if(anchor.parentNode)anchor.parentNode.insertBefore(card,anchor.nextSibling);}
  document.getElementById('analysisTitle').textContent=
    header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result')+' · '+header(pgn,'Event')+' '+header(pgn,'Date').replace(/\./g,'-');
  var msg=document.getElementById('analysisMsg');
@@ -900,12 +919,12 @@ document.getElementById('dlCsv').onclick=function(){
  }).join('\n');
  download(csv,'openings.csv','text/csv');
 };
-document.getElementById('sortSel').onchange=function(){curPage=0;listGames(curUser);};
-document.getElementById('pageSize').onchange=function(){curPage=0;listGames(curUser);};
-document.getElementById('prevPage').onclick=function(){if(curPage>0){curPage--;listGames(curUser);}};
-document.getElementById('nextPage').onclick=function(){curPage++;listGames(curUser);};
+document.getElementById('sortSel').onchange=function(){curPage=0;relistPreservingAnalysis();};
+document.getElementById('pageSize').onchange=function(){curPage=0;relistPreservingAnalysis();};
+document.getElementById('prevPage').onclick=function(){if(curPage>0){curPage--;relistPreservingAnalysis();}};
+document.getElementById('nextPage').onclick=function(){curPage++;relistPreservingAnalysis();};
 
-function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function cssVar(n){return getComputedStyle(document.body).getPropertyValue(n).trim();}
  // ---- manual entry ----
 var entryChess=null,entrySel=null,entryPromo=null;
 function drawEntry(){
@@ -1017,24 +1036,26 @@ document.getElementById('pasteGo').onclick=function(){
 drawEntry();window.addEventListener('load',drawEntry);
 
 var themeSel=document.getElementById('themeSel');
-themeSel.value=localStorage.getItem('chessTheme')||'gold';
+themeSel.value=lsGet('chessTheme')||'gold';
 document.body.setAttribute('data-theme',themeSel.value);
 themeSel.onchange=function(){document.body.setAttribute('data-theme',themeSel.value);
- localStorage.setItem('chessTheme',themeSel.value);var lf=document.getElementById('lookupFrame');if(lf&&lf.src)lf.src='lookup.html?embed=1&theme='+themeSel.value+'&t='+Date.now();drawEntry();if(typeof ana!=='undefined'&&ana.hist)drawBoard();};
+ lsSet('chessTheme',themeSel.value);
+ notifyLookup({type:'chessTheme',theme:themeSel.value});
+ drawEntry();if(typeof ana!=='undefined'&&ana.hist&&ana.hist.length)drawBoard();};
 function showTab(which){
  ['Search','Entry','Lookup'].forEach(function(n){
    document.getElementById('tab'+n).className='tab'+(which===n.toLowerCase()?' on':'');});
  document.getElementById('entryCard').style.display=which==='entry'?'':'none';
  var lc=document.getElementById('lookupCard');
  lc.style.display=which==='lookup'?'':'none';
- if(which==='lookup'){var f=document.getElementById('lookupFrame');if(!f.src)f.src='lookup.html?embed=1&theme='+(localStorage.getItem('chessTheme')||'gold');}
+ if(which==='lookup'){var f=document.getElementById('lookupFrame');if(!f.src)f.src='lookup.html?embed=1&theme='+(lsGet('chessTheme')||'gold');}
  ['searchCard','summaryCard','playerCard','playerAnalysisCard','listCard'].forEach(function(id){
    var el=document.getElementById(id);
    if(which!=='search'){if(el.dataset.prevDisplay===undefined)el.dataset.prevDisplay=el.style.display;el.style.display='none';}
    else if(el.dataset.prevDisplay!==undefined){el.style.display=el.dataset.prevDisplay;delete el.dataset.prevDisplay;}
  });
  var ac=document.getElementById('analysisCard');
- if(ac){if(ac.parentNode&&ac.parentNode.id==='gameList')document.querySelector('main').appendChild(ac);ac.style.display='none';}
+ if(ac)ac.style.display=(which===analysisHome&&currentPgn)?'':'none';
 }
 document.getElementById('tabSearch').onclick=function(){showTab('search');};
 document.getElementById('tabEntry').onclick=function(){showTab('entry');};
