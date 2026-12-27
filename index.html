@@ -60,7 +60,7 @@
   @media (min-width:900px){
     main{max-width:1080px}
     #analysisCard{display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);column-gap:22px}
-    #analysisTitle,#analysisMsg,#anaConfig,#anaBtns{grid-column:1/-1}
+    #analysisTitle,#analysisMsg,#anaProgress,#anaConfig,#anaBtns{grid-column:1/-1}
     #boardWrap,#navRow,#evalGraph{grid-column:1}
     #board{max-width:none!important}
     #moves{grid-column:2;grid-row:4/7;max-height:600px;overflow-y:auto;margin-top:10px!important;padding-right:4px}
@@ -145,6 +145,7 @@
   <div class="card" id="analysisCard" style="display:none">
     <div id="analysisTitle" style="font-weight:700;margin-bottom:6px"></div>
     <div class="meta" id="analysisMsg"></div>
+    <div id="anaProgress" style="display:none;height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:6px"><div id="anaProgressFill" style="height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s"></div></div>
     <div class="row" id="anaConfig" style="margin-top:6px">
       <label class="meta" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="engineOn"> <span id="engineLabel">引擎分析</span></label>
       <label class="meta" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="showBest"> <span id="showBestLabel">显示最佳着法</span></label>
@@ -165,7 +166,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames65</div>
+  <div class="ver">v2026.12.26-chessgames66</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -689,11 +690,15 @@ async function analyzeGame(pgn,anchor){
   drawBoard();
   return;
  }
+ var prog=document.getElementById('anaProgress'),fill=document.getElementById('anaProgressFill');
+ prog.style.display='block';
  for(var i=0;i<fens.length;i++){
-   if(gen!==anaGen)return;
+   if(gen!==anaGen){prog.style.display='none';return;}
    msg.textContent=T().analyzing(i+1,fens.length);
+   fill.style.width=Math.round(i/fens.length*100)+'%';
    evals.push(await evalFen(fens[i]));
  }
+ fill.style.width='100%';
  if(gen!==anaGen)return;
  // Book check: local named lines + Lichess masters explorer (by position)
  var bookArr=[];
@@ -726,7 +731,7 @@ async function analyzeGame(pgn,anchor){
    // 1-9 games: rare but played, keep checking for novelty
  }
  try{localStorage.setItem('mastersBookCache3',JSON.stringify(bookCache));}catch(e){}
- msg.textContent='';
+ msg.textContent='';document.getElementById('anaProgress').style.display='none';
  ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],novelty:novelty,outOfBook:false};
  drawBoard();drawGraph();
  for(var j=0;j<hist.length;j++){
