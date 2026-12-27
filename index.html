@@ -7,44 +7,54 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.min.js"></script>
 <style>
+  /* ===== Theme: change these variables to restyle the whole page ===== */
+  :root{
+    --bg:#0b1026; --text:#e6f4ff; --muted:rgba(230,244,255,.7);
+    --accent:#2dd4bf; --accent2:#38bdf8; --accent-ink:#06202b;
+    --accent-rgb:45,212,191; --accent2-rgb:56,189,248;
+    --card-bg:rgba(10,16,40,.78); --card-border:rgba(45,212,191,.35);
+    --input-bg:rgba(255,255,255,.08); --link:#7dd3fc;
+    --board-light:#ece5d3; --board-dark:#5e8c7b; --board-sel:#f6f669;
+    --radius:18px;
+  }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; min-height:100dvh; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:#e6f4ff;
-    background:radial-gradient(900px 600px at 85% -10%,rgba(45,212,191,.35),transparent 60%),
-    radial-gradient(800px 600px at -10% 110%,rgba(56,189,248,.30),transparent 60%),#0b1026; }
+  body { margin:0; min-height:100dvh; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--text);
+    background:radial-gradient(900px 600px at 85% -10%,rgba(var(--accent-rgb),.35),transparent 60%),
+    radial-gradient(800px 600px at -10% 110%,rgba(var(--accent2-rgb),.30),transparent 60%),var(--bg); }
   main { max-width:680px; margin:0 auto; padding:16px 14px 44px; }
   .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
-  .back { color:#7dd3fc; text-decoration:none; font-size:15px; }
+  .back { color:var(--link); text-decoration:none; font-size:15px; }
   .ptitle { font-size:19px; font-weight:700; color:#fff; }
   .lang { display:flex; border:1px solid rgba(255,255,255,.25); border-radius:999px; overflow:hidden; font-size:13px; }
   .lang span { padding:5px 12px; cursor:pointer; color:rgba(255,255,255,.75); }
-  .lang span.on { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; }
-  .card { background:rgba(10,16,40,.78); border:1px solid rgba(45,212,191,.35); border-radius:18px; padding:14px; margin-bottom:12px; }
+  .lang span.on { background:linear-gradient(90deg,var(--accent),var(--accent2)); color:var(--accent-ink); font-weight:700; }
+  .card { background:var(--card-bg); border:1px solid rgba(var(--accent-rgb),.35); border-radius:var(--radius); padding:14px; margin-bottom:12px; }
   .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  input,select { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(45,212,191,.5); border-radius:10px; padding:9px 12px; font-size:15px; }
-  button { background:linear-gradient(90deg,#2dd4bf,#38bdf8); color:#06202b; font-weight:700; border:none; border-radius:999px; padding:9px 16px; font-size:14px; cursor:pointer; }
-  button.ghost { background:rgba(45,212,191,.16); color:#e6f4ff; border:1px solid rgba(45,212,191,.5); font-weight:400; }
+  input,select { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(var(--accent-rgb),.5); border-radius:10px; padding:9px 12px; font-size:15px; }
+  button { background:linear-gradient(90deg,var(--accent),var(--accent2)); color:var(--accent-ink); font-weight:700; border:none; border-radius:999px; padding:9px 16px; font-size:14px; cursor:pointer; }
+  button.ghost { background:rgba(var(--accent-rgb),.16); color:var(--text); border:1px solid rgba(var(--accent-rgb),.5); font-weight:400; }
   .meta { font-size:13px; color:rgba(230,244,255,.7); }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th,td { padding:7px 6px; border-bottom:1px solid rgba(255,255,255,.12); text-align:left; }
-  th { color:#7dd3fc; }
+  th { color:var(--link); }
   .game { padding:12px 10px; border-bottom:1px solid rgba(255,255,255,.12); cursor:pointer; border-radius:10px; transition:background .15s,transform .1s; -webkit-tap-highlight-color:transparent; }
-  .game:hover { background:rgba(45,212,191,.10); }
-  .game:active { background:rgba(45,212,191,.28); transform:scale(.985); }
-  .game.selected { background:rgba(45,212,191,.20); box-shadow:inset 3px 0 0 #2dd4bf; }
-  #playerList .game { border:1px solid rgba(45,212,191,.35); margin:8px 0; background:rgba(45,212,191,.06); }
-  #playerList .game::after { content:'›'; float:right; color:#2dd4bf; font-weight:700; }
+  .game:hover { background:rgba(var(--accent-rgb),.10); }
+  .game:active { background:rgba(var(--accent-rgb),.28); transform:scale(.985); }
+  .game.selected { background:rgba(var(--accent-rgb),.20); box-shadow:inset 3px 0 0 var(--accent); }
+  #playerList .game { border:1px solid rgba(var(--accent-rgb),.35); margin:8px 0; background:rgba(var(--accent-rgb),.06); }
+  #playerList .game::after { content:'›'; float:right; color:var(--accent); font-weight:700; }
   .mvrow{display:grid;grid-template-columns:42px 1fr 1fr;align-items:center;border-bottom:1px solid rgba(255,255,255,.06)}
   .mvrow:nth-child(odd){background:rgba(255,255,255,.035)}
   .mvnum{color:rgba(230,244,255,.55);font-size:13px;padding:5px 6px;text-align:right}
   .mvcell{display:flex;align-items:center;gap:5px;padding:5px 8px;cursor:pointer;border-radius:8px;font-size:15px;font-weight:600;min-height:32px}
-  .mvcell:hover{background:rgba(45,212,191,.14)}
+  .mvcell:hover{background:rgba(var(--accent-rgb),.14)}
   .mvcell.active{background:rgba(246,246,105,.28);outline:1px solid rgba(246,246,105,.6)}
   .mvcell img{width:20px;height:20px;flex:none}
   .mvbest{font-size:12px;color:#4ade80;font-weight:400;white-space:nowrap}
   .mvbadge{font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px;color:#fff;line-height:1.4}
   .mv { display:inline-block; padding:2px 7px; margin:2px; border-radius:8px; background:rgba(255,255,255,.07); font-size:14px; }
   .book{color:#c4b5fd}.best{color:#4ade80}.good{color:#a3e635}.inacc{color:#facc15}.mist{color:#fb923c}.blund{color:#f87171;font-weight:700}
-  select option { color:#0b1026; background:#fff; }
+  select option { color:var(--bg); background:#fff; }
   .ver { text-align:center; font-size:12px; color:rgba(230,244,255,.4); }
 
   @media (min-width:900px){
@@ -56,6 +66,16 @@
     #moves{grid-column:2;grid-row:4/7;max-height:600px;overflow-y:auto;margin-top:10px!important;padding-right:4px}
     #mistakes{grid-column:2}
   }
+
+  /* layout pieces formerly inline */
+  #entryBoard{touch-action:none;user-select:none;-webkit-user-select:none;position:relative;width:min(560px,92vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden}
+  #board{position:relative;flex:1;max-width:420px;aspect-ratio:1;display:none;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden}
+  #pastePgn{width:100%;margin-top:10px;background:var(--input-bg);color:#fff;border:1px solid rgba(var(--accent-rgb),.5);border-radius:10px;padding:9px 12px;font-size:13px}
+  #entryMoves{margin-top:8px;max-height:300px;overflow-y:auto}
+  .entryFlex{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+  .entrySide{flex:1;min-width:240px;max-width:460px}
+  .bold{font-weight:700}.boldPtr{font-weight:700;cursor:pointer}
+  .hidden{display:none}
 </style>
 </head>
 <body>
@@ -85,10 +105,10 @@
     </div></details>
   </div>
   <details class="card" id="entryCard">
-    <summary style="font-weight:700;cursor:pointer" id="entryTitle">✍️ 手动录入 / 粘贴 PGN</summary>
-    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px">
+    <summary class="boldPtr" id="entryTitle">✍️ 手动录入 / 粘贴 PGN</summary>
+    <div class="entryFlex">
       <div>
-        <div id="entryBoard" style="touch-action:none;user-select:none;-webkit-user-select:none;position:relative;width:min(560px,92vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+        <div id="entryBoard"></div>
         <div id="promoRow" class="row" style="display:none"></div>
         <div class="row">
           <button class="ghost" id="entryUndo">↩ 撤销</button>
@@ -96,13 +116,13 @@
           <button id="entryAnalyze">分析这一局</button>
         </div>
       </div>
-      <div style="flex:1;min-width:240px;max-width:460px">
+      <div class="entrySide">
         <div class="row" style="margin-top:0">
           <input id="entryWhite" placeholder="White" style="flex:1;min-width:90px">
           <input id="entryBlack" placeholder="Black" style="flex:1;min-width:90px">
         </div>
-        <div id="entryMoves" style="margin-top:8px;max-height:300px;overflow-y:auto"></div>
-        <textarea id="pastePgn" rows="4" style="width:100%;margin-top:10px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(45,212,191,.5);border-radius:10px;padding:9px 12px;font-size:13px" placeholder="PGN"></textarea>
+        <div id="entryMoves"></div>
+        <textarea id="pastePgn" rows="4" placeholder="PGN"></textarea>
         <div class="row"><button class="ghost" id="pasteGo">导入 PGN 并分析</button><span class="meta" id="entryMsg"></span></div>
       </div>
     </div>
@@ -112,7 +132,7 @@
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </div>
   <div class="card" id="playerCard" style="display:none"><div style="font-weight:700">选择棋手 / Select player</div><div id="playerList"></div></div>
-  <details class="card" id="playerAnalysisCard" style="display:none"><summary style="font-weight:700;cursor:pointer" id="paTitle">棋手分析</summary><div id="analysisBody" class="meta" style="line-height:1.9;margin-top:8px"></div></details>
+  <details class="card" id="playerAnalysisCard" style="display:none"><summary class="boldPtr" id="paTitle">棋手分析</summary><div id="analysisBody" class="meta" style="line-height:1.9;margin-top:8px"></div></details>
   <div class="card" id="listCard" style="display:none">
     <div id="listTitle" style="font-weight:700"></div>
     <div class="row">
@@ -133,7 +153,7 @@
       <div id="evalBar" style="width:18px;border-radius:6px;background:#222;position:relative;overflow:hidden;display:none">
         <div id="evalWhite" style="position:absolute;bottom:0;left:0;right:0;background:#f5f5f5;height:50%"></div>
       </div>
-      <div id="board" style="position:relative;flex:1;max-width:420px;aspect-ratio:1;display:none;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+      <div id="board"></div>
     </div>
     <div class="row" id="navRow" style="display:none">
       <button class="ghost" id="prevBtn" style="width:56px;flex:none">‹</button>
@@ -145,7 +165,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames62</div>
+  <div class="ver">v2026.12.26-chessgames63</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -523,7 +543,7 @@ function drawBoard(){
  function sq(r,f,piece,white){
   var name='abcdefgh'[f]+(8-r);
   var hl=last&&(name===last.from||name===last.to);
-  var bg=hl?'#f6f669':((r+f)%2?'#5e8c7b':'#ece5d3');
+  var bg=hl?cssVar('--board-sel'):((r+f)%2?cssVar('--board-dark'):cssVar('--board-light'));
   var color=white?'#fff':'#111';
   var shadow=white?'0 0 2px #000,0 0 2px #000':'none';
   var badge='';
@@ -761,7 +781,8 @@ document.getElementById('pageSize').onchange=function(){curPage=0;listGames(curU
 document.getElementById('prevPage').onclick=function(){if(curPage>0){curPage--;listGames(curUser);}};
 document.getElementById('nextPage').onclick=function(){curPage++;listGames(curUser);};
 
-// ---- manual entry ----
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+ // ---- manual entry ----
 var entryChess=null,entrySel=null,entryPromo=null;
 function drawEntry(){
  if(typeof Chess==='undefined')return;
@@ -778,7 +799,7 @@ function drawEntry(){
  function esq(r,f,piece){
   var name='abcdefgh'[f]+(8-r);
   var isT=targets.some(function(m){return m.to===name;});
-  var bg=name===entrySel?'#f6f669':((r+f)%2?'#5e8c7b':'#ece5d3');
+  var bg=name===entrySel?cssVar('--board-sel'):((r+f)%2?cssVar('--board-dark'):cssVar('--board-light'));
   var dot=isT?'<span style="position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,80,40,.45);pointer-events:none"></span>':'';
   return '<div data-sq="'+name+'" style="position:relative;background:'+bg+';display:flex;align-items:center;justify-content:center;cursor:pointer">'+piece+dot+'</div>';
  }
