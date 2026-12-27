@@ -121,7 +121,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames54</div>
+  <div class="ver">v2026.12.26-chessgames55</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -585,11 +585,12 @@ function renderMoves(hist,classes){
    var san=mv.san;
    if('KQRBN'.indexOf(piece)>=0&&san[0]===piece)san=san.slice(1);
    var badge=cls?'<span class="mvbadge" style="background:'+bc[cls]+'">'+sym[cls]+'</span>':'';
+   var nov=(ana.novelty===j)?'<span class="mvbadge" style="background:#2563eb" title="'+(LANG==='zh'?'新着（大师库中首次出现）':'Novelty (first time in masters database)')+'">N</span>':'';
    var best=(document.getElementById('showBest').checked&&ana.bestSans&&ana.bestSans[j]&&
      (cls==='inacc'||cls==='mist'||cls==='blund'))?
      '<span class="mvbest">→ '+ana.bestSans[j]+'</span>':'';
    return '<div class="mvcell '+cls+'" data-idx="'+(j+1)+'" title="'+(cls?T().cls[cls]:'')+'">'+
-     '<img src="pieces/'+mv.color+piece+'.svg" alt="">'+san+badge+best+'</div>';
+     '<img src="pieces/'+mv.color+piece+'.svg" alt="">'+san+badge+nov+best+'</div>';
  }
  var html='';
  for(var r=0;r<hist.length;r+=2){
@@ -642,38 +643,35 @@ async function analyzeGame(pgn){
  var bookArr=[];
  var bookCache={};
  // v54: older versions cached transient network/429 failures as false forever; start a clean cache
- try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache2')||'{}');}catch(e){}
- async function mastersHit(bj){
+ try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache3')||'{}');}catch(e){}
+ async function mastersCount(bj){
    var buci=hist[bj].from+hist[bj].to+(hist[bj].promotion||'');
    var key=fens[bj]+'|'+buci;
    if(key in bookCache)return bookCache[key];
-   var hit=false,definitive=false;
+   var count=-1;
    try{
      var ctl=new AbortController();setTimeout(function(){ctl.abort();},4000);
      var br=await fetch('https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(fens[bj])+'&topGames=0',{signal:ctl.signal});
-     if(br.ok){var bd=await br.json();definitive=true;
-       hit=(bd.moves||[]).some(function(m){return m.uci===buci&&(m.white+m.draws+m.black)>=10;});}
+     if(br.ok){var bd=await br.json();count=0;
+       (bd.moves||[]).forEach(function(m){if(m.uci===buci)count=m.white+m.draws+m.black;});}
    }catch(e){}
-   if(definitive)bookCache[key]=hit; // never cache timeout/429/network failure as "not book"
-   return hit;
+   if(count>=0)bookCache[key]=count; // never cache timeout/429/network failure
+   return count;
  }
- var bookLimit=Math.min(hist.length,30),bookDone=false;
- for(var bs=0;bs<bookLimit&&!bookDone;bs+=1){
-   var batch=[];
-   for(var bj=bs;bj<Math.min(bookLimit,bs+1);bj++){
-     var bprefix=hist.slice(0,bj+1).map(function(m){return m.san;}).join(' ');
-     batch.push(bookSet&&bookSet.has(bprefix)?Promise.resolve(true):mastersHit(bj));
-   }
-   var bres=await Promise.all(batch);
+ var bookLimit=Math.min(hist.length,30),novelty=-1;
+ for(var bj=0;bj<bookLimit;bj++){
+   var bprefix=hist.slice(0,bj+1).map(function(m){return m.san;}).join(' ');
+   if(bookSet&&bookSet.has(bprefix)){bookArr[bj]=true;continue;}
+   var cnt=await mastersCount(bj);
    if(gen!==anaGen)return;
-   for(var bk=0;bk<bres.length;bk++){
-     if(!bres[bk]){bookDone=true;break;}
-     bookArr[bs+bk]=true;
-   }
+   if(cnt>=10){bookArr[bj]=true;continue;}
+   if(cnt===0){novelty=bj;break;}
+   if(cnt<0)break; // unknown: stop, don't guess
+   // 1-9 games: rare but played, keep checking for novelty
  }
- try{localStorage.setItem('mastersBookCache2',JSON.stringify(bookCache));}catch(e){}
+ try{localStorage.setItem('mastersBookCache3',JSON.stringify(bookCache));}catch(e){}
  msg.textContent='';
- ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],outOfBook:false};
+ ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],novelty:novelty,outOfBook:false};
  drawBoard();drawGraph();
  for(var j=0;j<hist.length;j++){
    var mv=hist[j],whiteMove=mv.color==='w';
