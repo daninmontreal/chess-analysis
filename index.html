@@ -144,7 +144,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames59</div>
+  <div class="ver">v2026.12.26-chessgames60</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -457,7 +457,7 @@ function listGames(user){
  document.getElementById('listCard').style.display='';
 
  Array.prototype.forEach.call(document.querySelectorAll('#gameList .game'),function(el){
-  el.onclick=function(){analyzeGame(gameArr[+el.getAttribute('data-i')]);};
+  el.onclick=function(){analyzeGame(gameArr[+el.getAttribute('data-i')],el);};
  });
 }
 /* ---- Stockfish ---- */
@@ -630,13 +630,14 @@ function renderMoves(hist,classes){
   el.onclick=function(){ana.idx=+el.getAttribute('data-idx');drawBoard();};});
 }
 var anaGen=0,currentPgn='';
-async function analyzeGame(pgn){
+async function analyzeGame(pgn,anchor){
  currentPgn=pgn;
  var gen=++anaGen;
  cancelEvals();
  await loadBook();
  if(gen!==anaGen)return;
  var card=document.getElementById('analysisCard');card.style.display='';
+ if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor.nextSibling);
  document.getElementById('analysisTitle').textContent=
    header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result')+' · '+header(pgn,'Event')+' '+header(pgn,'Date').replace(/\./g,'-');
  var msg=document.getElementById('analysisMsg');
@@ -855,14 +856,14 @@ document.getElementById('entryAnalyze').onclick=function(){
  var w=document.getElementById('entryWhite').value.trim()||'White';
  var bl=document.getElementById('entryBlack').value.trim()||'Black';
  var pgn='[Event "Manual entry"]\n[White "'+w.replace(/"/g,'')+'"]\n[Black "'+bl.replace(/"/g,'')+'"]\n[Result "*"]\n\n'+entryChess.pgn()+' *';
- curUser=w.toLowerCase();analyzeGame(pgn);
+ curUser=w.toLowerCase();analyzeGame(pgn,document.getElementById('entryCard'));
 };
 document.getElementById('pasteGo').onclick=function(){
  var txt=document.getElementById('pastePgn').value.trim();
  var test=new Chess();
  if(!txt||!test.load_pgn(txt)){document.getElementById('entryMsg').textContent=T().badPgn;return;}
  document.getElementById('entryMsg').textContent='';
- curUser=(header(txt,'White')||'').toLowerCase();analyzeGame(txt);
+ curUser=(header(txt,'White')||'').toLowerCase();analyzeGame(txt,document.getElementById('entryCard'));
 };
 drawEntry();window.addEventListener('load',drawEntry);
 
