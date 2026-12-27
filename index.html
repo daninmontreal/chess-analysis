@@ -215,7 +215,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames83</div>
+  <div class="ver">v2026.12.26-chessgames84</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -555,7 +555,7 @@ function initEngine(){
      var m=line.match(/score (cp|mate) (-?\d+)/);
      if(m)cur.score=m[1]==='mate'?(+m[2]>0?100000:-100000):+m[2];
      var bm=line.match(/^bestmove (\S+)/);
-     if(bm){cur.best=bm[1];evalQueue.shift();evalBusy=false;cur.resolve(cur);pumpQueue();}
+     if(bm){cur.best=bm[1]==='(none)'?'':bm[1];clearTimeout(cur._timer);evalQueue.shift();evalBusy=false;cur.resolve(cur);pumpQueue();}
    };
    return new Promise(function(res){
      engine._readyResolve=res;
@@ -572,6 +572,12 @@ function pumpQueue(){
  var cur=evalQueue[0];
  engine.postMessage('position fen '+cur.fen);
  engine.postMessage('go movetime 250');
+ cur._timer=setTimeout(function(){
+   if(evalQueue[0]===cur){engine.postMessage('stop');}
+   setTimeout(function(){
+     if(evalQueue[0]===cur){evalQueue.shift();evalBusy=false;cur.resolve(cur);pumpQueue();}
+   },600);
+ },2500);
 }
 function evalFen(fen){
  return new Promise(function(resolve){
