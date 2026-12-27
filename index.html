@@ -87,7 +87,7 @@
     <summary style="font-weight:700;cursor:pointer" id="entryTitle">✍️ 手动录入 / 粘贴 PGN</summary>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px">
       <div>
-        <div id="entryBoard" style="position:relative;width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+        <div id="entryBoard" style="touch-action:none;position:relative;width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
         <div id="promoRow" class="row" style="display:none"></div>
         <div class="row">
           <button class="ghost" id="entryUndo">↩ 撤销</button>
@@ -144,7 +144,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames56</div>
+  <div class="ver">v2026.12.26-chessgames57</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -779,7 +779,9 @@ function drawEntry(){
  }
  var b=document.getElementById('entryBoard');b.innerHTML=html;
  Array.prototype.forEach.call(b.children,function(el){
-  el.onclick=function(){entryClick(el.getAttribute('data-sq'));};});
+  el.onclick=function(){if(!entryDragMoved)entryClick(el.getAttribute('data-sq'));};
+  el.onpointerdown=function(e){entryDragStart(e,el.getAttribute('data-sq'));};
+ });
  var hist=entryChess.history({verbose:true});
  var mh='';
  for(var i=0;i<hist.length;i+=2){
@@ -788,6 +790,39 @@ function drawEntry(){
  document.getElementById('entryMoves').innerHTML=mh;
  var em=document.getElementById('entryMoves');em.scrollTop=em.scrollHeight;
 }
+
+var entryDragMoved=false;
+function entryDragStart(e,sq){
+ var piece=entryChess.get(sq);
+ if(!piece||piece.color!==entryChess.turn())return;
+ entrySel=sq;drawEntry();
+ var board=document.getElementById('entryBoard');
+ var cell=board.querySelector('[data-sq="'+sq+'"]');
+ var img=cell.querySelector('img');if(!img)return;
+ var rect=board.getBoundingClientRect(),size=rect.width/8;
+ var ghost=img.cloneNode();
+ ghost.style.cssText='position:fixed;width:'+size+'px;height:'+size+'px;pointer-events:none;z-index:50;opacity:.92';
+ document.body.appendChild(ghost);
+ img.style.opacity='.25';
+ entryDragMoved=false;
+ function place(ev){ghost.style.left=(ev.clientX-size/2)+'px';ghost.style.top=(ev.clientY-size/2)+'px';}
+ place(e);
+ function move(ev){entryDragMoved=true;place(ev);}
+ function up(ev){
+   document.removeEventListener('pointermove',move);
+   document.removeEventListener('pointerup',up);
+   ghost.remove();
+   var f=Math.floor((ev.clientX-rect.left)/size),r=Math.floor((ev.clientY-rect.top)/size);
+   if(entryDragMoved&&f>=0&&f<8&&r>=0&&r<8){
+     var dest='abcdefgh'[f]+(8-r);
+     if(dest!==sq)entryClick(dest);else drawEntry();
+   }else drawEntry();
+   setTimeout(function(){entryDragMoved=false;},50);
+ }
+ document.addEventListener('pointermove',move);
+ document.addEventListener('pointerup',up);
+}
+
 function entryClick(sq){
  document.getElementById('promoRow').style.display='none';entryPromo=null;
  if(entrySel){
