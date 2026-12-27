@@ -1482,6 +1482,14 @@ function initFolds() {
   renderFoldStates();
 }
 
+/* ---------- 父页主题/语言同步（不重载，保留查询结果） ---------- */
+window.addEventListener('message', function (e) {
+  if (e.origin && location.origin !== 'null' && e.origin !== location.origin) return;
+  var d = e.data || {};
+  if (d.type === 'chessTheme' && d.theme) document.body.setAttribute('data-theme', d.theme);
+  else if (d.type === 'chessLang' && (d.lang === 'zh' || d.lang === 'en') && d.lang !== LANG) setLang(d.lang);
+});
+
 /* ---------- init ---------- */
 
 document.addEventListener('DOMContentLoaded', () => {
