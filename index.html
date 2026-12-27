@@ -33,7 +33,7 @@
   input,select { background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(var(--accent-rgb),.5); border-radius:10px; padding:9px 12px; font-size:15px; }
   button { background:linear-gradient(90deg,var(--accent),var(--accent2)); color:var(--accent-ink); font-weight:700; border:none; border-radius:999px; padding:9px 16px; font-size:14px; cursor:pointer; }
   button.ghost { background:rgba(var(--accent-rgb),.16); color:var(--text); border:1px solid rgba(var(--accent-rgb),.5); font-weight:400; }
-  .meta { font-size:13px; color:rgba(230,244,255,.7); }
+  .meta { font-size:13px; color:var(--muted); }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th,td { padding:7px 6px; border-bottom:1px solid rgba(255,255,255,.12); text-align:left; }
   th { color:var(--link); }
@@ -55,7 +55,7 @@
   .mv { display:inline-block; padding:2px 7px; margin:2px; border-radius:8px; background:rgba(255,255,255,.07); font-size:14px; }
   .book{color:#c4b5fd}.best{color:#4ade80}.good{color:#a3e635}.inacc{color:#facc15}.mist{color:#fb923c}.blund{color:#f87171;font-weight:700}
   select option { color:var(--bg); background:#fff; }
-  .ver { text-align:center; font-size:12px; color:rgba(230,244,255,.4); }
+  .ver { text-align:center; font-size:12px; color:var(--muted); opacity:.8; }
 
   @media (min-width:900px){
     main{max-width:1080px}
@@ -76,6 +76,33 @@
   .entrySide{flex:1;min-width:240px;max-width:460px}
   .bold{font-weight:700}.boldPtr{font-weight:700;cursor:pointer}
   .hidden{display:none}
+
+  /* ===== Themes (switch in top bar, saved) ===== */
+  body[data-theme="gold"]{
+    --bg:#12100c; --text:#f3ead8; --muted:rgba(243,234,216,.65);
+    --accent:#c9a227; --accent2:#e5c766; --accent-ink:#1a1503;
+    --accent-rgb:201,162,39; --accent2-rgb:229,199,102;
+    --card-bg:rgba(26,22,14,.85); --card-border:rgba(201,162,39,.4);
+    --input-bg:rgba(255,248,230,.07); --link:#e5c766;
+    --board-light:#ede0c8; --board-dark:#8a6d3b; --board-sel:#f6f669;
+  }
+  body[data-theme="ivory"]{
+    --bg:#f4f1ea; --text:#26221a; --muted:rgba(38,34,26,.65);
+    --accent:#7a5c2e; --accent2:#a8843c; --accent-ink:#fff8ec;
+    --accent-rgb:122,92,46; --accent2-rgb:168,132,60;
+    --card-bg:rgba(255,253,248,.92); --card-border:rgba(122,92,46,.35);
+    --input-bg:rgba(60,48,28,.06); --link:#7a5c2e;
+    --board-light:#f0e6d2; --board-dark:#b58863; --board-sel:#f6f669;
+  }
+  body[data-theme="ivory"] .ptitle{color:#26221a}
+  body[data-theme="ivory"] input,body[data-theme="ivory"] select,body[data-theme="ivory"] #pastePgn{color:#26221a}
+  body[data-theme="ivory"] .lang span{color:rgba(38,34,26,.7)}
+  body[data-theme="ivory"] .game{border-bottom-color:rgba(38,34,26,.15)}
+  body[data-theme="ivory"] th,body[data-theme="ivory"] td{border-bottom-color:rgba(38,34,26,.15)}
+  body[data-theme="ivory"] .mvnum{color:rgba(38,34,26,.55)}
+  body[data-theme="ivory"] .mvrow{border-bottom-color:rgba(38,34,26,.08)}
+  body[data-theme="ivory"] .mvrow:nth-child(odd){background:rgba(60,48,28,.05)}
+  #themeSel{padding:5px 8px;font-size:13px;border-radius:999px}
 </style>
 </head>
 <body>
@@ -83,7 +110,7 @@
   <div class="topbar">
     <span></span>
     <div class="ptitle" id="ptitle">♟ 棋谱分析</div>
-    <div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div>
+    <div style="display:flex;gap:8px;align-items:center"><select id="themeSel"><option value="teal">Teal</option><option value="gold">Midnight Gold</option><option value="ivory">Ivory</option></select><div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
   </div>
   <div class="card">
     <div class="meta" id="hint"></div>
@@ -166,7 +193,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames66</div>
+  <div class="ver">v2026.12.26-chessgames67</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -193,7 +220,7 @@ var I18N={
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
   better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',entry:'✍️ Manual entry / Paste PGN',undo:'↩ Undo',clear:'Clear',analyzeGame:'Analyze this game',pasteGo:'Import PGN & analyze',pastePh:'Paste PGN here…',badPgn:'Could not parse PGN',noMoves:'Enter at least one move first',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
 };
-var LANG=localStorage.getItem('mtlToolsLang')==='en'?'en':'zh';
+var LANG=localStorage.getItem('mtlToolsLang')==='zh'?'zh':'en';
 var allPgn='',rows=[],gameArr=[],curUser='';
 function T(){return I18N[LANG];}
 function renderText(){var d=T();
@@ -899,6 +926,11 @@ document.getElementById('pasteGo').onclick=function(){
 };
 drawEntry();window.addEventListener('load',drawEntry);
 
+var themeSel=document.getElementById('themeSel');
+themeSel.value=localStorage.getItem('chessTheme')||'teal';
+document.body.setAttribute('data-theme',themeSel.value);
+themeSel.onchange=function(){document.body.setAttribute('data-theme',themeSel.value);
+ localStorage.setItem('chessTheme',themeSel.value);drawEntry();if(typeof ana!=='undefined'&&ana.hist)drawBoard();};
 renderText();
 document.getElementById('user').addEventListener('keydown',function(e){
  if(e.key==='Enter')document.getElementById('go').click();
