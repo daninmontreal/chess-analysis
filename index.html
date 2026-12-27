@@ -215,7 +215,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames82</div>
+  <div class="ver">v2026.12.26-chessgames83</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -720,7 +720,10 @@ async function analyzeGame(pgn,anchor){
  document.getElementById('analysisTitle').textContent=
    header(pgn,'White')+' vs '+header(pgn,'Black')+' · '+header(pgn,'Result')+' · '+header(pgn,'Event')+' '+header(pgn,'Date').replace(/\./g,'-');
  var msg=document.getElementById('analysisMsg');
- document.getElementById('moves').innerHTML='';drawBoard();
+ document.getElementById('moves').innerHTML='';
+ ana={fens:[new Chess().fen()],evals:[],hist:[],idx:0,classes:[],bestSans:[],bestUcis:[],novelty:-1};
+ document.getElementById('evalBar').style.display='none';document.getElementById('evalGraph').style.display='none';
+ drawBoard();
  document.getElementById('mistakes').innerHTML='';
  card.scrollIntoView({behavior:'smooth'});
  await initEngine();
