@@ -30,6 +30,7 @@
   .game { padding:12px 10px; border-bottom:1px solid rgba(255,255,255,.12); cursor:pointer; border-radius:10px; transition:background .15s,transform .1s; -webkit-tap-highlight-color:transparent; }
   .game:hover { background:rgba(45,212,191,.10); }
   .game:active { background:rgba(45,212,191,.28); transform:scale(.985); }
+  .game.selected { background:rgba(45,212,191,.20); box-shadow:inset 3px 0 0 #2dd4bf; }
   #playerList .game { border:1px solid rgba(45,212,191,.35); margin:8px 0; background:rgba(45,212,191,.06); }
   #playerList .game::after { content:'›'; float:right; color:#2dd4bf; font-weight:700; }
   .mvrow{display:grid;grid-template-columns:42px 1fr 1fr;align-items:center;border-bottom:1px solid rgba(255,255,255,.06)}
@@ -144,7 +145,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames61</div>
+  <div class="ver">v2026.12.26-chessgames62</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
