@@ -87,7 +87,7 @@
     <summary style="font-weight:700;cursor:pointer" id="entryTitle">✍️ 手动录入 / 粘贴 PGN</summary>
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:12px">
       <div>
-        <div id="entryBoard" style="touch-action:none;position:relative;width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
+        <div id="entryBoard" style="touch-action:none;user-select:none;-webkit-user-select:none;position:relative;width:min(420px,86vw);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden"></div>
         <div id="promoRow" class="row" style="display:none"></div>
         <div class="row">
           <button class="ghost" id="entryUndo">↩ 撤销</button>
@@ -144,7 +144,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames57</div>
+  <div class="ver">v2026.12.26-chessgames58</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -768,7 +768,7 @@ function drawEntry(){
   for(var c=0;c<rowsFen[r].length;c++){var ch=rowsFen[r][c];
    if(/\d/.test(ch)){for(var k=0;k<+ch;k++)html+=esq(r,file++,'');}
    else{var white=ch===ch.toUpperCase();
-     html+=esq(r,file++,'<img src="pieces/'+(white?'w':'b')+ch.toUpperCase()+'.svg" style="width:92%;height:92%;pointer-events:none">');}
+     html+=esq(r,file++,'<img draggable="false" src="pieces/'+(white?'w':'b')+ch.toUpperCase()+'.svg" style="width:92%;height:92%;pointer-events:none;-webkit-user-drag:none">');}
   }}
  function esq(r,f,piece){
   var name='abcdefgh'[f]+(8-r);
@@ -793,6 +793,7 @@ function drawEntry(){
 
 var entryDragMoved=false;
 function entryDragStart(e,sq){
+ e.preventDefault();
  var piece=entryChess.get(sq);
  if(!piece||piece.color!==entryChess.turn())return;
  entrySel=sq;drawEntry();
