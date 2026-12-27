@@ -90,6 +90,12 @@
     background: rgba(var(--accent-rgb),.18); color: var(--accent2); border: 1px solid rgba(var(--accent-rgb),.5);
     padding: 8px 16px; font-size: 13px; border-radius: 999px; font-weight: 600;
   }
+  .fold-head { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .fold-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+  .fold-arrow { flex: 0 0 auto; color: var(--accent2); font-size: 15px; line-height: 1.5; width: 16px; text-align: center; }
+  .fold-head .lbl { flex: 1; min-width: 0; margin-bottom: 0; }
+  .fold-state { flex: 0 0 auto; color: var(--accent2); font-size: 12.5px; font-weight: 600; line-height: 1.7; white-space: nowrap; }
+  .fold-body { margin-top: 12px; }
   body.embed .topbar { display: none; }
   body.embed .wrap { padding-top: 6px; }
   body{touch-action:manipulation}
@@ -135,21 +141,33 @@
   </section>
 
   <section class="card hidden" id="h2hCard">
-    <label class="lbl" id="h2hLbl" for="oppId">对阵历史 — 输入对手姓名或 ID（CMA 号或 FQE 会员号均可，两边合并统计）</label>
-    <div class="row">
-      <input id="oppId" type="text" placeholder="对手姓名或棋手 ID" autocomplete="off">
-      <button id="btnH2H">查对阵</button>
+    <div class="fold-head" id="h2hHead" role="button" tabindex="0" aria-expanded="true" aria-controls="h2hBody">
+      <span class="fold-arrow" id="h2hArrow">▾</span>
+      <span class="lbl" id="h2hLbl">对阵历史 — 输入对手姓名或 ID（CMA 号或 FQE 会员号均可，两边合并统计）</span>
+      <span class="fold-state" id="h2hFoldState">收起</span>
     </div>
-    <div id="h2hResult"></div>
-    <div id="freqWrap" class="hidden">
-      <div class="lbl" id="freqLbl" style="margin-top:16px">对阵表（全部对手，点击看明细）</div>
-      <div id="freqList"></div>
+    <div class="fold-body" id="h2hBody">
+      <div class="row">
+        <input id="oppId" type="text" placeholder="对手姓名或棋手 ID" autocomplete="off">
+        <button id="btnH2H">查对阵</button>
+      </div>
+      <div id="h2hResult"></div>
+      <div id="freqWrap" class="hidden">
+        <div class="lbl" id="freqLbl" style="margin-top:16px">对阵表（全部对手，点击看明细）</div>
+        <div id="freqList"></div>
+      </div>
     </div>
   </section>
 
   <section class="card hidden" id="tournCard">
-    <div class="lbl" id="tournLbl">全部比赛（Chess’n Math + FQE 合并，点击展开逐轮战绩）</div>
-    <div id="tournList"></div>
+    <div class="fold-head" id="tournHead" role="button" tabindex="0" aria-expanded="true" aria-controls="tournBody">
+      <span class="fold-arrow" id="tournArrow">▾</span>
+      <span class="lbl" id="tournLbl">全部比赛（Chess’n Math + FQE 合并，点击展开逐轮战绩）</span>
+      <span class="fold-state" id="tournFoldState">收起</span>
+    </div>
+    <div class="fold-body" id="tournBody">
+      <div id="tournList"></div>
+    </div>
   </section>
 
   <footer id="footerNote">数据来源：chess-math.org · Chess’n Math Association；fqechecs.qc.ca · Fédération québécoise des échecs</footer>
@@ -168,7 +186,7 @@ var STR = {
     bindPh: 'FQE 会员号（手动绑定）', bind: '绑定',
     h2hLbl: '对阵历史 — 输入对手姓名或 ID（CMA 号或 FQE 会员号均可，两边合并统计）',
     oppPh: '对手姓名或棋手 ID', h2hBtn: '查对阵',
-    freqLbl: '对阵表（全部对手，点击看明细）',
+    freqLbl: '对阵表（全部对手，点击看明细）', collapse: '收起', expand: '展开',
     tournLbl: '全部比赛（Chess\u2019n Math + FQE 合并，点击展开逐轮战绩）',
     footer: '数据来源：chess-math.org · Chess\u2019n Math Association；fqechecs.qc.ca · Fédération québécoise des échecs',
     win: '胜', draw: '和', loss: '负',
@@ -234,7 +252,7 @@ var STR = {
     bindPh: 'FQE member # (manual link)', bind: 'Link',
     h2hLbl: 'Head-to-head — opponent name or ID (CMA or FQE, both systems combined)',
     oppPh: 'Opponent name or player ID', h2hBtn: 'Check H2H',
-    freqLbl: 'Opponents table (all opponents, tap for details)',
+    freqLbl: 'Opponents table (all opponents, tap for details)', collapse: 'Collapse', expand: 'Expand',
     tournLbl: 'All tournaments (Chess\u2019n Math + FQE merged, tap to expand rounds)',
     footer: 'Sources: chess-math.org · Chess\u2019n Math Association; fqechecs.qc.ca · Fédération québécoise des échecs',
     win: 'W', draw: 'D', loss: 'L',
@@ -307,6 +325,7 @@ function applyStaticLang() {
   Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = t(map[id]); });
   var ph = { playerId: 'playerPh', yearInput: 'yearPh', fqeMatricule: 'bindPh', oppId: 'oppPh' };
   Object.keys(ph).forEach(function (id) { var el = document.getElementById(id); if (el) el.placeholder = t(ph[id]); });
+  if (typeof renderFoldStates === 'function') renderFoldStates();
   document.getElementById('langZh').className = LANG === 'zh' ? 'on' : '';
   document.getElementById('langEn').className = LANG === 'en' ? 'on' : '';
 }
@@ -1425,6 +1444,44 @@ async function runH2HById(oid) {
   $('h2hResult').innerHTML = '<div class="meet">' + t('noMeetingsId', esc(oid), esc(nameNote)) + '</div>';
 }
 
+/* ---------- 折叠：对阵历史 / 全部比赛（默认展开，状态记本机） ---------- */
+const FOLD_KEY = 'chessLookupFold';
+const foldState = { h2h: false, tourn: false }; // true = 已收起
+try {
+  const savedFold = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}');
+  foldState.h2h = !!savedFold.h2h;
+  foldState.tourn = !!savedFold.tourn;
+} catch (e) {}
+function renderFoldStates() {
+  [['h2h', 'h2hHead', 'h2hBody', 'h2hArrow', 'h2hFoldState'],
+   ['tourn', 'tournHead', 'tournBody', 'tournArrow', 'tournFoldState']].forEach(function (cfg) {
+    const collapsed = !!foldState[cfg[0]];
+    const head = document.getElementById(cfg[1]), body = document.getElementById(cfg[2]);
+    const arrow = document.getElementById(cfg[3]), label = document.getElementById(cfg[4]);
+    if (!head || !body) return;
+    body.classList.toggle('hidden', collapsed);
+    head.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (arrow) arrow.textContent = collapsed ? '▸' : '▾';
+    if (label) label.textContent = t(collapsed ? 'expand' : 'collapse');
+  });
+}
+function toggleFold(key) {
+  foldState[key] = !foldState[key];
+  renderFoldStates(); // 先切换界面，再写存储（iPad Safari 存储被拦也不能挡住点击）
+  try { localStorage.setItem(FOLD_KEY, JSON.stringify(foldState)); } catch (e) {}
+}
+function initFolds() {
+  [['h2h', 'h2hHead'], ['tourn', 'tournHead']].forEach(function (cfg) {
+    const head = document.getElementById(cfg[1]);
+    if (!head) return;
+    head.addEventListener('click', function () { toggleFold(cfg[0]); });
+    head.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(cfg[0]); }
+    });
+  });
+  renderFoldStates();
+}
+
 /* ---------- init ---------- */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1442,6 +1499,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ch.addEventListener('click', () => { $('playerId').value = ch.getAttribute('data-id'); runPlayerQuery(ch.getAttribute('data-id')); });
   });
   // 公开版：不预置任何棋手，打开后由用户输入姓名或编号查询。
+  initFolds();
   applyStaticLang();
   setStatus(t('startHint'));
 });
