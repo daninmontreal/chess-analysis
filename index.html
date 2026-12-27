@@ -215,7 +215,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames80</div>
+  <div class="ver">v2026.12.26-chessgames81</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -255,7 +255,10 @@ function renderText(){var d=T();
  document.getElementById('advTitle').textContent=d.adv;
  document.getElementById('engineLabel').textContent=d.engine;
  document.getElementById('showBestLabel').textContent=d.showBest;
- document.getElementById('tabEntry').textContent=d.entry;document.getElementById('tabSearch').textContent=d.tabSearch;document.getElementById('tabLookup').textContent=d.tabLookup;
+ var narrow=window.innerWidth<600;
+ document.getElementById('tabEntry').textContent=narrow?(LANG==='zh'?'✍️ 录入':'✍️ Manual'):d.entry;
+ document.getElementById('tabSearch').textContent=narrow?(LANG==='zh'?'🔍 搜索':'🔍 Search'):d.tabSearch;
+ document.getElementById('tabLookup').textContent=narrow?(LANG==='zh'?'👤 查询':'👤 Lookup'):d.tabLookup;
  document.getElementById('entryUndo').textContent=d.undo;
  document.getElementById('entryClear').textContent=d.clear;
  document.getElementById('entryAnalyze').textContent=d.analyzeGame;
