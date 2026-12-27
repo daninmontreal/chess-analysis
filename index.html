@@ -215,7 +215,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames84</div>
+  <div class="ver">v2026.12.26-chessgames85</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -757,7 +757,10 @@ async function analyzeGame(pgn,anchor){
    if(gen!==anaGen){prog.style.display='none';return;}
    msg.textContent=T().analyzing(i+1,fens.length);
    fill.style.width=Math.round(i/fens.length*100)+'%';
-   evals.push(await evalFen(fens[i]));
+   var tc=new Chess(fens[i]);
+   if(tc.in_checkmate())evals.push({score:-100000,best:''});
+   else if(tc.in_stalemate()||tc.in_draw()||tc.insufficient_material())evals.push({score:0,best:''});
+   else evals.push(await evalFen(fens[i]));
  }
  fill.style.width='100%';
  if(gen!==anaGen)return;
