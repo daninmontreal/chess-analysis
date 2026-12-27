@@ -103,6 +103,10 @@
   body[data-theme="ivory"] .mvrow{border-bottom-color:rgba(38,34,26,.08)}
   body[data-theme="ivory"] .mvrow:nth-child(odd){background:rgba(60,48,28,.05)}
   #themeSel{padding:5px 8px;font-size:13px;border-radius:999px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px}
+  .tab{flex:1;text-align:center;padding:10px;border-radius:999px;cursor:pointer;font-weight:700;
+    border:1px solid rgba(var(--accent-rgb),.45);color:var(--muted);background:transparent}
+  .tab.on{background:linear-gradient(90deg,var(--accent),var(--accent2));color:var(--accent-ink);border-color:transparent}
 </style>
 </head>
 <body>
@@ -112,7 +116,11 @@
     <div class="ptitle" id="ptitle">♟ 棋谱分析</div>
     <div style="display:flex;gap:8px;align-items:center"><select id="themeSel"><option value="teal">Teal</option><option value="gold">Midnight Gold</option><option value="ivory">Ivory</option></select><div class="lang"><span id="langZh">中文</span><span id="langEn">EN</span></div></div>
   </div>
-  <div class="card">
+  <div class="tabs">
+    <div class="tab on" id="tabSearch">🔍 Search games</div>
+    <div class="tab" id="tabEntry">✍️ Manual entry / Paste PGN</div>
+  </div>
+  <div class="card" id="searchCard">
     <div class="meta" id="hint"></div>
     <div class="row">
       <select id="platform"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option><option value="canbase" selected>CanBase 🇨🇦</option></select>
@@ -131,8 +139,7 @@
       
     </div></details>
   </div>
-  <details class="card" id="entryCard">
-    <summary class="boldPtr" id="entryTitle">✍️ 手动录入 / 粘贴 PGN</summary>
+  <div class="card" id="entryCard" style="display:none">
     <div class="entryFlex">
       <div>
         <div id="entryBoard"></div>
@@ -153,7 +160,7 @@
         <div class="row"><button class="ghost" id="pasteGo">导入 PGN 并分析</button><span class="meta" id="entryMsg"></span></div>
       </div>
     </div>
-  </details>
+  </div>
   <div class="card" id="summaryCard" style="display:none">
     <div id="summary" style="font-weight:700;margin-bottom:8px"></div>
     <div style="overflow-x:auto"><table id="tbl"></table></div>
@@ -193,7 +200,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames67</div>
+  <div class="ver">v2026.12.26-chessgames68</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -211,14 +218,14 @@ var I18N={
   cols:['开局','ECO','执','局数','胜','和','负','得分率'],adv:'高级功能（日期范围 / 下载）',list:'最近对局（点一局分析）',showAll:function(n){return '显示全部 '+n+' 局';},
   analyzing:function(i,n){return '引擎分析中 '+i+'/'+n+' …';},
   cls:{book:'定式',best:'最佳',good:'好棋',inacc:'不精确',mist:'失误',blund:'大漏着'},
-  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',showBest:'显示最佳着法',entry:'✍️ 手动录入 / 粘贴 PGN',undo:'↩ 撤销',clear:'清空',analyzeGame:'分析这一局',pasteGo:'导入 PGN 并分析',pastePh:'粘贴 PGN 到这里…',badPgn:'PGN 解析失败，请检查',noMoves:'先录入至少一步',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
+  better:'更好的是',yourMistakes:'关键失误',engine:'引擎分析',showBest:'显示最佳着法',entry:'✍️ 手动录入 / 粘贴 PGN',tabSearch:'🔍 搜索棋局',undo:'↩ 撤销',clear:'清空',analyzeGame:'分析这一局',pasteGo:'导入 PGN 并分析',pastePh:'粘贴 PGN 到这里…',badPgn:'PGN 解析失败，请检查',noMoves:'先录入至少一步',dlOne:'⬇ 下载本局 PGN',copyOne:'📋 复制 PGN',copied:'✓ 已复制'},
  en:{back:'‹ Back',title:'♟ Chess Analysis',hint:'Pick a platform, enter username and month range to list games; tap a game for Stockfish move-by-move analysis (free). ZIP download also available.',
   from:'From',to:'To',go:'List games',loading:'Downloading…',fail:'Failed: username not found or network issue',
   games:function(n,w,d,l){return n+' games · W '+w+' · D '+d+' · L '+l;},
   cols:['Opening','ECO','As','Games','W','D','L','Score%'],adv:'Advanced (date range / download)',list:'Recent games (tap to analyze)',showAll:function(n){return 'Show all '+n+' games';},
   analyzing:function(i,n){return 'Analyzing '+i+'/'+n+' …';},
   cls:{book:'Book',best:'Best',good:'Good',inacc:'Inaccuracy',mist:'Mistake',blund:'Blunder'},
-  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',entry:'✍️ Manual entry / Paste PGN',undo:'↩ Undo',clear:'Clear',analyzeGame:'Analyze this game',pasteGo:'Import PGN & analyze',pastePh:'Paste PGN here…',badPgn:'Could not parse PGN',noMoves:'Enter at least one move first',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
+  better:'better was',yourMistakes:'Key mistakes',engine:'Engine analysis',showBest:'Show best move',entry:'✍️ Manual entry / Paste PGN',tabSearch:'🔍 Search games',undo:'↩ Undo',clear:'Clear',analyzeGame:'Analyze this game',pasteGo:'Import PGN & analyze',pastePh:'Paste PGN here…',badPgn:'Could not parse PGN',noMoves:'Enter at least one move first',dlOne:'⬇ Download PGN',copyOne:'📋 Copy PGN',copied:'✓ Copied'}
 };
 var LANG=localStorage.getItem('mtlToolsLang')==='zh'?'zh':'en';
 var allPgn='',rows=[],gameArr=[],curUser='';
@@ -233,7 +240,7 @@ function renderText(){var d=T();
  document.getElementById('advTitle').textContent=d.adv;
  document.getElementById('engineLabel').textContent=d.engine;
  document.getElementById('showBestLabel').textContent=d.showBest;
- document.getElementById('entryTitle').textContent=d.entry;
+ document.getElementById('tabEntry').textContent=d.entry;document.getElementById('tabSearch').textContent=d.tabSearch;
  document.getElementById('entryUndo').textContent=d.undo;
  document.getElementById('entryClear').textContent=d.clear;
  document.getElementById('entryAnalyze').textContent=d.analyzeGame;
@@ -931,6 +938,20 @@ themeSel.value=localStorage.getItem('chessTheme')||'teal';
 document.body.setAttribute('data-theme',themeSel.value);
 themeSel.onchange=function(){document.body.setAttribute('data-theme',themeSel.value);
  localStorage.setItem('chessTheme',themeSel.value);drawEntry();if(typeof ana!=='undefined'&&ana.hist)drawBoard();};
+function showTab(entry){
+ document.getElementById('tabSearch').className='tab'+(entry?'':' on');
+ document.getElementById('tabEntry').className='tab'+(entry?' on':'');
+ document.getElementById('entryCard').style.display=entry?'':'none';
+ ['searchCard','summaryCard','playerCard','playerAnalysisCard','listCard'].forEach(function(id){
+   var el=document.getElementById(id);
+   if(entry){el.dataset.prevDisplay=el.style.display;el.style.display='none';}
+   else if(el.dataset.prevDisplay!==undefined){el.style.display=el.dataset.prevDisplay;}
+ });
+ var ac=document.getElementById('analysisCard');
+ if(ac&&ac.parentNode&&ac.parentNode.id==='gameList'&&entry){document.querySelector('main').appendChild(ac);ac.style.display='none';}
+}
+document.getElementById('tabSearch').onclick=function(){showTab(false);};
+document.getElementById('tabEntry').onclick=function(){showTab(true);};
 renderText();
 document.getElementById('user').addEventListener('keydown',function(e){
  if(e.key==='Enter')document.getElementById('go').click();
