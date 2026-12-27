@@ -208,7 +208,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames74</div>
+  <div class="ver">v2026.12.26-chessgames75</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -959,7 +959,7 @@ function showTab(which){
    else if(el.dataset.prevDisplay!==undefined){el.style.display=el.dataset.prevDisplay;delete el.dataset.prevDisplay;}
  });
  var ac=document.getElementById('analysisCard');
- if(ac&&ac.parentNode&&ac.parentNode.id==='gameList'&&which!=='search'){document.querySelector('main').appendChild(ac);ac.style.display='none';}
+ if(ac){if(ac.parentNode&&ac.parentNode.id==='gameList')document.querySelector('main').appendChild(ac);ac.style.display='none';}
 }
 document.getElementById('tabSearch').onclick=function(){showTab('search');};
 document.getElementById('tabEntry').onclick=function(){showTab('entry');};
