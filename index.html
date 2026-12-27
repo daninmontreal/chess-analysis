@@ -215,7 +215,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames81</div>
+  <div class="ver">v2026.12.26-chessgames82</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -752,63 +752,72 @@ async function analyzeGame(pgn,anchor){
  }
  fill.style.width='100%';
  if(gen!==anaGen)return;
- // Book check: local named lines + Lichess masters explorer (by position)
+ // Book check: local named lines first (instant), Lichess masters async after render
  var bookArr=[];
- var bookCache={};
- // v54: older versions cached transient network/429 failures as false forever; start a clean cache
- try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache3')||'{}');}catch(e){}
- async function mastersCount(bj){
-   var buci=hist[bj].from+hist[bj].to+(hist[bj].promotion||'');
-   var key=fens[bj]+'|'+buci;
-   if(key in bookCache)return bookCache[key];
-   var count=-1;
-   try{
-     var ctl=new AbortController();setTimeout(function(){ctl.abort();},4000);
-     var br=await fetch('https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(fens[bj])+'&topGames=0',{signal:ctl.signal});
-     if(br.ok){var bd=await br.json();count=0;
-       (bd.moves||[]).forEach(function(m){if(m.uci===buci)count=m.white+m.draws+m.black;});}
-   }catch(e){}
-   if(count>=0)bookCache[key]=count; // never cache timeout/429/network failure
-   return count;
+ for(var bj0=0;bj0<Math.min(hist.length,30);bj0++){
+   var bp0=hist.slice(0,bj0+1).map(function(m){return m.san;}).join(' ');
+   if(bookSet&&bookSet.has(bp0))bookArr[bj0]=true;
  }
- var bookLimit=Math.min(hist.length,30),novelty=-1;
- for(var bj=0;bj<bookLimit;bj++){
-   var bprefix=hist.slice(0,bj+1).map(function(m){return m.san;}).join(' ');
-   if(bookSet&&bookSet.has(bprefix)){bookArr[bj]=true;continue;}
-   var cnt=await mastersCount(bj);
-   if(gen!==anaGen)return;
-   if(cnt>=10){bookArr[bj]=true;continue;}
-   if(cnt===0){novelty=bj;break;}
-   if(cnt<0)break; // unknown: stop, don't guess
-   // 1-9 games: rare but played, keep checking for novelty
- }
- try{localStorage.setItem('mastersBookCache3',JSON.stringify(bookCache));}catch(e){}
  msg.textContent='';document.getElementById('anaProgress').style.display='none';
- ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],novelty:novelty,outOfBook:false};
+ ana={fens:fens,evals:evals,hist:hist,idx:0,classes:[],bestSans:[],bestUcis:[],novelty:-1,outOfBook:false};
  drawBoard();drawGraph();
- for(var j=0;j<hist.length;j++){
-   var mv=hist[j],whiteMove=mv.color==='w';
-   var before=evals[j].score*(whiteMove?1:-1);
-   var after=evals[j+1].score*(whiteMove?-1:1)*-1; // eval after, from mover perspective: next eval is opponent-to-move based? stockfish score is side-to-move
-   after=-(evals[j+1].score)*(whiteMove?1:-1)*-1;
-   // simpler: evals are from side-to-move perspective
-   var beforeMover=evals[j].score;
-   var afterMover=-evals[j+1].score;
-   var loss=Math.max(0,beforeMover-afterMover);
-   var inBook=!!bookArr[j];
-   var playedUci=mv.from+mv.to+(mv.promotion||'');
-   var isBest=evals[j].best&&playedUci===evals[j].best;
-   function winPct(cp){cp=Math.max(-1500,Math.min(1500,cp));
-     return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1);}
-   var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
-   var cls=inBook?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
-   ana.classes[j]=cls;
-   if(cls==='inacc'||cls==='mist'||cls==='blund'){
-     var bc2=new Chess(fens[j]),bu=evals[j].best;
-     var bm2=bu?bc2.move({from:bu.slice(0,2),to:bu.slice(2,4),promotion:bu[4]||'q'}):null;
-     ana.bestSans[j]=bm2?bm2.san:'';ana.bestUcis[j]=bu||'';
+ function classifyAll(){
+   for(var j=0;j<hist.length;j++){
+     var mv=hist[j];
+     var beforeMover=evals[j].score;
+     var afterMover=-evals[j+1].score;
+     function winPct(cp){cp=Math.max(-1500,Math.min(1500,cp));
+       return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1);}
+     var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
+     var playedUci=mv.from+mv.to+(mv.promotion||'');
+     var isBest=evals[j].best&&playedUci===evals[j].best;
+     var cls=bookArr[j]?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
+     ana.classes[j]=cls;
+     if(cls==='inacc'||cls==='mist'||cls==='blund'){
+       var bc2=new Chess(fens[j]),bu=evals[j].best;
+       var bm2=bu?bc2.move({from:bu.slice(0,2),to:bu.slice(2,4),promotion:bu[4]||'q'}):null;
+       ana.bestSans[j]=bm2?bm2.san:'';ana.bestUcis[j]=bu||'';
+     }
    }
+   renderMoves(hist,ana.classes);drawBoard();
  }
+ classifyAll();
+ document.getElementById('mistakes').innerHTML='';
+ // async masters book/novelty check, updates badges when done
+ (async function(){
+   var bookCache={};
+   try{bookCache=JSON.parse(localStorage.getItem('mastersBookCache3')||'{}');}catch(e){}
+   async function mastersCount(bj){
+     var buci=hist[bj].from+hist[bj].to+(hist[bj].promotion||'');
+     var key=fens[bj]+'|'+buci;
+     if(key in bookCache)return bookCache[key];
+     var count=-1;
+     try{
+       var ctl=new AbortController();setTimeout(function(){ctl.abort();},4000);
+       var br=await fetch('https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(fens[bj])+'&topGames=0',{signal:ctl.signal});
+       if(br.ok){var bd=await br.json();count=0;
+         (bd.moves||[]).forEach(function(m){if(m.uci===buci)count=m.white+m.draws+m.black;});}
+     }catch(e){}
+     if(count>=0)bookCache[key]=count;
+     return count;
+   }
+   var novelty=-1,changed=false;
+   for(var bj=0;bj<Math.min(hist.length,30);bj++){
+     if(bookArr[bj])continue;
+     var cnt=await mastersCount(bj);
+     if(gen!==anaGen)return;
+     if(cnt>=10){bookArr[bj]=true;changed=true;continue;}
+     if(cnt===0){novelty=bj;break;}
+     if(cnt<0)break;
+   }
+   try{localStorage.setItem('mastersBookCache3',JSON.stringify(bookCache));}catch(e){}
+   if(gen!==anaGen)return;
+   ana.novelty=novelty;
+   if(changed||novelty>=0)classifyAll();
+ })();
+ return;
+}
+function _unusedOldClassify(){
  renderMoves(hist,ana.classes);
  drawBoard();
  document.getElementById('mistakes').innerHTML='';
