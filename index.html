@@ -208,7 +208,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames75</div>
+  <div class="ver">v2026.12.26-chessgames76</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -952,7 +952,7 @@ function showTab(which){
  document.getElementById('entryCard').style.display=which==='entry'?'':'none';
  var lc=document.getElementById('lookupCard');
  lc.style.display=which==='lookup'?'':'none';
- if(which==='lookup'){var f=document.getElementById('lookupFrame');if(!f.src)f.src='lookup.html?embed=1';}
+ if(which==='lookup'){var f=document.getElementById('lookupFrame');if(!f.src)f.src='lookup.html?embed=1&theme='+(localStorage.getItem('chessTheme')||'gold');}
  ['searchCard','summaryCard','playerCard','playerAnalysisCard','listCard'].forEach(function(id){
    var el=document.getElementById(id);
    if(which!=='search'){if(el.dataset.prevDisplay===undefined)el.dataset.prevDisplay=el.style.display;el.style.display='none';}
