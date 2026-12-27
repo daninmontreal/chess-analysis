@@ -111,6 +111,13 @@
   .tab.on{background:var(--card-bg);color:var(--text);border-color:var(--card-border);
     box-shadow:inset 0 2px 0 var(--accent);z-index:1}
   #searchCard,#entryCard,#lookupCard{border-radius:0 0 var(--radius) var(--radius);margin-top:0;border-top:none}
+  @media (max-width:600px){
+    .ptitle{font-size:16px;white-space:nowrap}
+    .lang span{padding:5px 9px;white-space:nowrap}
+    #themeSel{max-width:118px}
+    .tab{font-size:12.5px;padding:8px 4px 10px}
+    main{padding:12px 8px 36px}
+  }
 </style>
 </head>
 <body>
@@ -208,7 +215,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.26-chessgames79</div>
+  <div class="ver">v2026.12.26-chessgames80</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
