@@ -216,7 +216,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.27-chessgames90</div>
+  <div class="ver">v2026.12.27-chessgames91</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -879,7 +879,17 @@ async function analyzeGame(pgn,anchor){
      var winLoss=Math.max(0,winPct(beforeMover)-winPct(afterMover));
      var playedUci=mv.from+mv.to+(mv.promotion||'');
      var isBest=evals[j].best&&playedUci===evals[j].best;
-     var cls=bookArr[j]?'book':isBest||winLoss<2?'best':winLoss<7?'good':winLoss<15?'inacc':winLoss<25?'mist':'blund';
+     // Lichess/Chess.com-style win% bands: ?! >=5, ? >=10, ?? >=15 points lost
+     // (old 7/15/25 bands called e.g. 0.00 -> -2.19, ~19 points, only a mistake).
+     var cls=bookArr[j]?'book':isBest||winLoss<2?'best':winLoss<5?'good':winLoss<10?'inacc':winLoss<15?'mist':'blund';
+     // Forced-mate rules (Lichess): mate scores are +-100000, winPct clamps them,
+     // so grade mate swings by what remains instead of the clamped win% loss.
+     if(!bookArr[j]&&!isBest){
+       if(beforeMover>=90000&&afterMover<90000)
+         cls=afterMover>1000?'inacc':afterMover>700?'mist':'blund';
+       else if(afterMover<=-90000&&beforeMover>-90000)
+         cls=beforeMover<-1000?'inacc':beforeMover<-700?'mist':'blund';
+     }
      ana.classes[j]=cls;
      if(cls==='inacc'||cls==='mist'||cls==='blund'){
        var bc2=new Chess(fens[j]),bu=evals[j].best;
