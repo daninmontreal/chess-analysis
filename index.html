@@ -216,7 +216,7 @@
     <div id="mistakes" style="margin-top:10px"></div>
     <div class="row" id="anaBtns" style="margin-top:10px"><button class="ghost" id="dlOne">⬇ 下载本局 PGN</button><button class="ghost" id="copyOne">📋 复制 PGN</button></div>
   </div>
-  <div class="ver">v2026.12.27-chessgames89</div>
+  <div class="ver">v2026.12.27-chessgames90</div>
   <div class="ver" style="margin-top:6px;line-height:1.7">
     Engine: <a href="https://github.com/official-stockfish/Stockfish" style="color:#7dd3fc">Stockfish</a> (GPL-3.0) ·
     Pieces: cburnett by Colin M.L. Burnett ·
@@ -309,6 +309,20 @@ function fmtTC(tc){
  var b=base>=3600&&base%1800===0?(base/3600)+'h':base>=60?(base%60===0?(base/60)+'min':Math.floor(base/60)+':'+String(base%60).padStart(2,'0')):base+'s';
  return '⏱ '+b+'+'+m[2]+'s';}
 function header(pgn,name){var m=pgn.match(new RegExp('\\['+name+' "([^"]*)"\\]'));return m?m[1]:'';}
+// Token-based name match: "Ashley qian" must match PGN "Qian, Ashley"
+// (word order / comma differ), while usernames (dawa79) still match exactly.
+function nameToks(s){s=(s||'').toLowerCase();
+ if(s.normalize)s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ return s.replace(/[^a-z0-9]+/g,' ').split(' ').filter(Boolean);}
+function nameMatches(name,query){var q=nameToks(query),n=nameToks(name);
+ if(!q.length||!n.length)return false;
+ return q.every(function(t){return n.some(function(x){return x.indexOf(t)===0;});});}
+function resultColor(result,asW,asB){
+ if(!asW&&!asB)return '';
+ if(result==='1/2-1/2')return '#d97706';
+ if((result==='1-0'&&asW)||(result==='0-1'&&asB))return '#16a34a';
+ if(result==='1-0'||result==='0-1')return '#dc2626';
+ return '';}
 
 var canbaseTexts=null,canbaseToks=null,chosenPlayer=null,paTarget='',searchGen=0;
 function renderCanbasePartial(texts,toks,user){
@@ -351,7 +365,7 @@ function playerAnalysis(target){paTarget=target;
  var W=0,D=0,L=0,wOpen={},bOpen={},form=[],eloFirst=null,eloLast=null;
  var sorted=gameArr.slice().sort(function(a,b){return header(a,'Date')<header(b,'Date')?-1:1;});
  sorted.forEach(function(g){
-  var asW=header(g,'White').toLowerCase()===target;
+  var asW=nameMatches(header(g,'White'),target);
   var res=header(g,'Result');
   var score=res==='1/2-1/2'?0.5:((res==='1-0')===asW?1:0);
   var elo=+(asW?header(g,'WhiteElo'):header(g,'BlackElo'))||0;
@@ -550,7 +564,7 @@ function summarize(user){
   var white=header(g,'White').toLowerCase(),result=header(g,'Result');
   var eco=header(g,'ECO'),opening=header(g,'Opening')||eco||'?';
   opening=opening.replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
-  var asWhite=white===user;
+  var asWhite=nameMatches(white,user);
   var score=result==='1/2-1/2'?0.5:((result==='1-0')===asWhite?1:0);
   if(score===1)W++;else if(score===0.5)D++;else L++;
   var key=opening+'|'+eco+'|'+(asWhite?'W':'B');
@@ -589,13 +603,13 @@ function listGames(user){
   var date=(d1&&d1!==d0)?d0+'~'+d1.slice(5):d0;
   var white=header(g,'White'),black=header(g,'Black'),result=header(g,'Result');
   var opening=(header(g,'Opening')||'').replace(/^https:\/\/www\.chess\.com\/openings\//,'').replace(/-/g,' ');
-  var me=(typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer.toLowerCase():(curUser||'');
-  var asW=white.toLowerCase()===me||white.toLowerCase().indexOf(me)>=0;
-  var asB=black.toLowerCase()===me||black.toLowerCase().indexOf(me)>=0;
-  var col=result==='1/2-1/2'?'#f59e0b':(((result==='1-0')===asW&&asW)||((result==='0-1')===asB&&asB))?'#22c55e':'#ef4444';
-  var wHtml=asW?'<span style="color:'+col+';font-weight:700">'+white+'</span>':white;
-  var bHtml=asB?'<span style="color:'+col+';font-weight:700">'+black+'</span>':black;
-  return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+wHtml+' vs '+bHtml+' · '+result+
+  var me=(typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer:(user||curUser||'');
+  var asW=nameMatches(white,me),asB=nameMatches(black,me);
+  var col=resultColor(result,asW,asB);
+  var wHtml=asW&&col?'<span style="color:'+col+';font-weight:700">'+white+'</span>':white;
+  var bHtml=asB&&col?'<span style="color:'+col+';font-weight:700">'+black+'</span>':black;
+  var rHtml=col?'<span style="color:'+col+';font-weight:700">'+result+'</span>':result;
+  return '<div class="game" data-i="'+i+'"><b>'+date+'</b> '+wHtml+' vs '+bHtml+' · '+rHtml+
     '<div class="meta">'+opening+' '+header(g,'Event')+' · '+(header(g,'ECO')+' '+(header(g,'Opening')||ECO_NAMES[header(g,'ECO')]||''))+(header(g,'TimeControl')?' · '+fmtTC(header(g,'TimeControl')):'')+'</div></div>';
  }).join('');
  document.getElementById('listCard').style.display='';
@@ -791,10 +805,8 @@ function renderMoves(hist,classes){
 var anaGen=0,currentPgn='',boardFlipped=false,analysisHome='search';
 function setBoardOrientation(pgn){
  // Searched player at the bottom: flip when they played Black.
- var target=((typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer:(curUser||'')).toLowerCase().trim();
- var toks=target.replace(/,/g,' ').split(' ').filter(Boolean);
- function matches(name){name=(name||'').toLowerCase();
-   return !!target&&(name===target||(toks.length>0&&toks.every(function(t){return name.indexOf(t)>=0;})));}
+ var target=((typeof chosenPlayer!=='undefined'&&chosenPlayer)?chosenPlayer:(curUser||'')).trim();
+ function matches(name){return nameMatches(name,target);}
  boardFlipped=matches(header(pgn,'Black'))&&!matches(header(pgn,'White'));
 }
 async function analyzeGame(pgn,anchor){
